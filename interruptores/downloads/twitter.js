@@ -1,4 +1,5 @@
 import fetch from 'node-fetch'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const _h=[142414141].map(c=>String.fromCharCode(c)).join('')
 const NEW_API_BASE = process.env.NEW_API_BASE || `https://${_h}`
@@ -42,7 +43,7 @@ ${data.title ? `💙 *Título:* ${data.title}\n` : ''}${data.author ? `🌱 *Aut
 
 💙 Ocurrió un error al ejecutar *${usedPrefix + command}*
 
-🌱 *Error:* ${e.message}
+🌱 *Error:* ${sanitizeAlyaCoreError(e)}
 
 💙 Inténtalo de nuevo o contacta soporte.`)
     }
@@ -51,6 +52,33 @@ ${data.title ? `💙 *Título:* ${data.title}\n` : ''}${data.author ? `🌱 *Aut
 
 async function getTwitterMedia(url) {
   const apis = [
+    { endpoint: alyaCoreUrl('/dl/twitter', { url }), extractor: res => {
+        if (res?.status === false) return null
+        const data = res?.data ?? res?.result ?? res
+        const media = (Array.isArray(data?.result) && data.result[0]) ||
+          (Array.isArray(data?.media) && data.media[0]) ||
+          (Array.isArray(data) && data[0]) ||
+          data
+        const mediaUrl = media?.url || media?.dl || media?.download_url ||
+          media?.download?.url || media?.download || data?.url || data?.dl ||
+          data?.download?.url || data?.download
+        if (!mediaUrl) return null
+        const type = media?.type || data?.type
+        return {
+          type: /video|\.mp4/i.test(`${type || ''} ${mediaUrl}`) ? 'video' : 'image',
+          title: data?.title || data?.description || null,
+          author: data?.author?.username || data?.author || null,
+          duration: data?.duration || null,
+          resolution: media?.quality || media?.resolution || null,
+          url: mediaUrl,
+          thumbnail: media?.thumbnail || data?.thumbnail || null,
+          views: data?.views || null,
+          likes: data?.likes || null,
+          comments: data?.comments || null,
+          retweets: data?.retweets || null,
+        }
+      }
+    },
     { endpoint: `${NEW_API_BASE}/api/v1/descargas/twitter?apikey=${encodeURIComponent(NEW_API_KEY)}&url=${encodeURIComponent(url)}`, extractor: res => {
         if (!res.status || !res.data?.download?.url) return null
         return { type: res.data.download.type === 'video/mp4' ? 'video' : 'image', url: res.data.download.url }

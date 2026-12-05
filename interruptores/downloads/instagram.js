@@ -2,6 +2,7 @@ import fetch from 'node-fetch'
 import fs from 'fs'
 import path from 'path'
 import { DOWNLOAD_TMP_DIR, STORAGE_LIMITS, ensureDir, hasEnoughDiskSpace, isNoSpaceError, cleanProjectStorage, readableBytes } from '../../nucleo/system/storage.js'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const _h=[82,101,115,116,46,97,112,105,99,97,117,115,97,115,46,120,121,122].map(c=>String.fromCharCode(c)).join('')
 const NEW_API_BASE = process.env.NEW_API_BASE || `https://${_h}`
@@ -251,7 +252,7 @@ export default {
       await m.react('✅')
     } catch (e) {
       await m.react('❌')
-      await m.reply(`💙 *ERROR*\n\nOcurrió un error: ${e.message}`, global.miku)
+      await m.reply(`💙 *ERROR*\n\nOcurrió un error: ${sanitizeAlyaCoreError(e)}`, global.miku)
     } finally {
         if (tempFilePath) {
             deleteFile(tempFilePath)
@@ -267,6 +268,26 @@ async function getInstagramMedia(url) {
 
   const apis = [
     {
+      name: 'AlyaCore',
+      endpoint: alyaCoreUrl('/dl/instagram', { url }),
+      extractor: res => {
+        if (res?.status === false) return null
+        const data = res?.data ?? res?.result ?? res
+        const media = Array.isArray(data) ? data[0] : data?.media?.[0]
+        const mediaUrl = media?.dl || media?.url || data?.dl || data?.url ||
+          data?.download?.url || data?.download || media?.download?.url
+        if (!mediaUrl) return null
+        const mediaType = String(media?.type || data?.type || '').toLowerCase()
+        return {
+          type: /video|mp4/.test(mediaType) || /\.mp4(\?|$)/i.test(mediaUrl) ? 'video' : 'image',
+          title: data?.username || data?.title || null,
+          like: data?.like || null,
+          comment: data?.comment || null,
+          url: mediaUrl
+        }
+      }
+    },
+    {
       name: 'Api Causas',
       endpoint: `${NEW_API_BASE}/api/v1/descargas/instagram?apikey=${encodeURIComponent(NEW_API_KEY)}&url=${encodeURIComponent(url)}`,
       extractor: res => {
@@ -274,20 +295,6 @@ async function getInstagramMedia(url) {
         return {
           type: res.data.download.type === 'video/mp4' ? 'video' : 'image',
           url: res.data.download.url
-        }
-      }
-    },
-    {
-      name: 'Alya',
-      endpoint: `https://rest.alyabotpe.xyz/dl/instagram?url=${encodeURIComponent(url)}&key=${[68,69,80,79,79,76,45,107,101,121,54,48,48,49,53].map(c=>String.fromCharCode(c)).join('')}`,
-      extractor: res => {
-        if (!res.status || !res.data?.dl) return null
-        return {
-          type: res.data.type || 'video',
-          title: res.data.username || null,
-          like: res.data.like || null,
-          comment: res.data.comment || null,
-          url: res.data.dl
         }
       }
     },
@@ -400,12 +407,13 @@ async function getInstagramMedia(url) {
       }
     } catch (e) {
       const duration = Date.now() - startTime;
-      console.log(`❌ ${api.name} falló: ${e.message} (${duration}ms)`);
+      const safeError = sanitizeAlyaCoreError(e)
+      console.log(`❌ ${api.name} falló: ${safeError} (${duration}ms)`);
       if (isDnsError(e)) {
-        lastError = e.message;
+        lastError = safeError;
         continue;
       }
-      lastError = e.message;
+      lastError = safeError;
     }
   }
 

@@ -1,3 +1,5 @@
+import './env.js'
+
 const API_ORIGIN = 'https://api.alyacore.xyz'
 
 export function alyaCoreUrl(endpoint, params = {}) {

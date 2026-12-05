@@ -2,6 +2,7 @@ import fetch from 'node-fetch'
 import fs from 'fs'
 import path from 'path'
 import { DOWNLOAD_TMP_DIR, STORAGE_LIMITS, ensureDir, hasEnoughDiskSpace, isNoSpaceError, cleanProjectStorage, readableBytes } from '../../nucleo/system/storage.js'
+import { alyaCoreUrl } from '../../nucleo/system/alyacore.js'
 
 export default {
   command: ['fb', 'facebook'],
@@ -165,6 +166,35 @@ async function downloadFile(url, filename) {
 
 async function getFacebookMedia(url) {
   const apis = [
+    { endpoint: alyaCoreUrl('/dl/facebook', { url }), extractor: res => {
+        if (res?.status === false) return null
+        const data = res?.data ?? res?.result ?? res
+        const options = [
+          Array.isArray(data) ? data : null,
+          data?.resultados,
+          data?.downloads,
+          data?.media,
+          res?.resultados,
+        ].find(Array.isArray) || []
+        const media = options.find(x => /720p|1080p/i.test(String(x?.quality || ''))) ||
+          options.find(x => /360p/i.test(String(x?.quality || ''))) ||
+          options[0]
+        const mediaUrl = media?.url || media?.dl || media?.download ||
+          data?.dl || data?.url || data?.download?.url || data?.download ||
+          data?.video?.url || data?.video
+        if (!mediaUrl) return null
+        const isImage = /image|\.jpe?g|\.png|\.webp/i.test(`${media?.type || ''} ${mediaUrl}`)
+        return {
+          type: isImage ? 'image' : 'video',
+          title: data?.title || null,
+          resolution: media?.quality || null,
+          format: isImage ? 'jpg' : 'mp4',
+          url: mediaUrl,
+          thumbnail: data?.thumbnail || null,
+          duration: data?.duration || null,
+        }
+      }
+    },
     { endpoint: `${global.APIs.stellar.url}/dl/facebook?url=${encodeURIComponent(url)}&key=${global.APIs.stellar.key}`, extractor: res => {
         if (!res.status || !Array.isArray(res.resultados)) return null
         const hd = res.resultados.find(x => x.quality?.includes('720p') || x.quality?.includes('1080p'))

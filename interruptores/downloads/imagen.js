@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 export default {
   command: ['imagen', 'img', 'image'],
@@ -256,7 +257,7 @@ export default {
       await client.sendAlbumMessage(m.chat, medias, { quoted: m })
     } catch (e) {
       await m.reply(
-        `💙 An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`,
+        `💙 An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${sanitizeAlyaCoreError(e)}*]`,
       )
     }
   },
@@ -264,6 +265,25 @@ export default {
 
 async function getImageSearchResults(query) {
   const endpoints = [
+    {
+      url: alyaCoreUrl('/search/googleimagen', { query }),
+      extractor: (res) => {
+        const items = res?.data?.results || res?.data?.images || res?.results ||
+          res?.images || res?.data || res?.result || []
+        if (!Array.isArray(items)) return []
+        return items.map((item) => {
+          if (typeof item === 'string') {
+            return { url: item, title: null, domain: null, resolution: null }
+          }
+          return {
+            url: item?.url || item?.image || item?.link,
+            title: item?.title || null,
+            domain: item?.domain || item?.source || null,
+            resolution: item?.width && item?.height ? `${item.width}x${item.height}` : null,
+          }
+        }).filter((item) => item.url)
+      },
+    },
     {
       url: `${global.APIs.stellar.url}/search/googleimagen?query=${encodeURIComponent(query)}&key=${global.APIs.stellar.key}`,
       extractor: (res) =>

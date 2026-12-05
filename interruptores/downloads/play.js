@@ -153,7 +153,9 @@ function getAudioApis(youtubeUrl) {
     async () => {
       const alyaUrl = alyaCoreUrl('/dl/ytmp3', { url: youtubeUrl })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
-      const alyaDl = alyaJson?.status === true ? alyaJson?.data?.dl : null
+      const alyaDl = alyaJson?.status !== false
+        ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'audio'))
+        : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: false, title: alyaJson?.data?.fileName?.replace('.mp3', '') || 'Audio', thumbnail: alyaJson?.data?.thumbnail || null }
       throw new Error('AlyaCore v1 Falló')
     },
@@ -163,6 +165,15 @@ function getAudioApis(youtubeUrl) {
       const alyaDl = alyaJson?.status !== false ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'audio')) : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: false, title: alyaJson?.data?.title || 'Audio', thumbnail: alyaJson?.data?.thumbnail || null }
       throw new Error('AlyaCore v2 Falló')
+    },
+    async () => {
+      const alyaUrl = alyaCoreUrl('/dl/ytmp3converter', { url: youtubeUrl })
+      const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
+      const alyaDl = alyaJson?.status !== false
+        ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'audio'))
+        : null
+      if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: false, title: alyaJson?.data?.title || 'Audio', thumbnail: alyaJson?.data?.thumbnail || null }
+      throw new Error('AlyaCore converter Falló')
     },
     async () => {
       const newApiResult = await getNewApiDownload(youtubeUrl, 'audio')
@@ -175,18 +186,11 @@ function getAudioApis(youtubeUrl) {
 function getVideoApis(youtubeUrl, quality = '360') {
   return [
     async () => {
-      const alyaUrl = alyaCoreUrl('/dl/ytmp4', { url: youtubeUrl, quality })
-      const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
-      const alyaDl = alyaJson?.status === true ? alyaJson?.data?.dl : null
-      if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: /googlevideo\.com/i.test(alyaDl), title: alyaJson?.data?.fileName?.replace('.mp4', '') || 'Video', thumbnail: alyaJson?.data?.thumbnail || null }
-      throw new Error('AlyaCore v1 Falló')
-    },
-    async () => {
-      const alyaUrl = alyaCoreUrl('/dl/ytmp4v2', { url: youtubeUrl, quality })
+      const alyaUrl = alyaCoreUrl('/dl/ytmp4converter', { url: youtubeUrl, quality })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
       const alyaDl = alyaJson?.status !== false ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'video')) : null
-      if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: /googlevideo\.com/i.test(alyaDl), title: alyaJson?.data?.title || 'Video', thumbnail: alyaJson?.data?.thumbnail || null }
-      throw new Error('AlyaCore v2 Falló')
+      if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: /googlevideo\.com/i.test(alyaDl), title: alyaJson?.data?.title || alyaJson?.data?.fileName?.replace('.mp4', '') || 'Video', thumbnail: alyaJson?.data?.thumbnail || null }
+      throw new Error('AlyaCore ytmp4converter Falló')
     },
     async () => {
       const newApiResult = await getNewApiDownload(youtubeUrl, 'video', quality)

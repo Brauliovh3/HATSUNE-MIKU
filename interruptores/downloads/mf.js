@@ -3,6 +3,7 @@ import path from 'path'
 import { lookup } from 'mime-types'
 import { getBuffer } from '../../nucleo/message.js'
 import cheerio from 'cheerio'
+import { alyaCoreUrl } from '../../nucleo/system/alyacore.js'
 
 
 const MIKU = {
@@ -59,13 +60,30 @@ export default {
 
      
       if (!isMediafireUrl) {
-        const res  = await axios.get(
+        const searchEndpoints = [
+          alyaCoreUrl('/search/mediafire', { query: text }),
           `${global.APIs.stellar.url}/search/mediafire?query=${encodeURIComponent(text)}&key=${global.APIs.stellar.key}`,
-          { timeout: 15000 }
-        )
-        const data = res.data
+        ]
+        let results = []
+        for (const endpoint of searchEndpoints) {
+          try {
+            const response = await axios.get(endpoint, { timeout: 15000 })
+            const payload = response.data
+            const items = payload?.results || payload?.data?.results ||
+              payload?.data?.files || payload?.data || payload?.result || []
+            if (payload?.status !== false && Array.isArray(items) && items.length) {
+              results = items.map((item) => ({
+                filename: item?.filename || item?.name || item?.title || 'Archivo',
+                filesize: item?.filesize || item?.size || 'Desconocido',
+                source_title: item?.source_title || item?.source || item?.domain || 'MediaFire',
+                url: item?.url || item?.link || item?.downloadUrl,
+              })).filter((item) => item.url)
+              if (results.length) break
+            }
+          } catch {}
+        }
 
-        if (!data?.status || !data.results?.length) {
+        if (!results.length) {
           await m.react(MIKU.cross)
           return client.reply(
             m.chat,
@@ -75,9 +93,9 @@ export default {
           )
         }
 
-        let caption  = `${DIVIDER_START}\n│ 💙 *MEDIAFIRE SEARCH*\n│\n│ 🔍 *Resultados:* ${data.results.length} archivos encontrados\n│\n`
+        let caption  = `${DIVIDER_START}\n│ 💙 *MEDIAFIRE SEARCH*\n│\n│ 🔍 *Resultados:* ${results.length} archivos encontrados\n│\n`
 
-        data.results.forEach((r, i) => {
+        results.forEach((r, i) => {
           caption += `│ 💙 *${i + 1}. ${r.filename}*\n`
           caption += `│    ${MIKU.size} ${r.filesize}  ${MIKU.source} ${r.source_title}\n`
           caption += `│    ${MIKU.link} ${r.url}\n│\n`
