@@ -1,4 +1,4 @@
-import { resolveLidToRealJid } from '../../nucleo/utils.js'
+import { areSameJid, participantHasJid, resolveLidToRealJid } from '../../nucleo/utils.js'
 
 export default {
   command: ['kick'],
@@ -13,27 +13,32 @@ export default {
     
     const realUser = await resolveLidToRealJid(user, client, m.chat)
     const groupInfo = await client.groupMetadata(m.chat)
-    const ownerGroup = groupInfo.owner || m.chat.split`-`[0] + '@s.whatsapp.net'
-    const ownerBot = global.owner[0][0] + '@s.whatsapp.net'
-    const participant = groupInfo.participants.find((p) => p.id === realUser || p.phoneNumber === realUser || p.jid === realUser)
+    const ownerGroup = groupInfo.ownerPn || groupInfo.owner || m.chat.split`-`[0] + '@s.whatsapp.net'
+    let participant
+    for (const groupParticipant of groupInfo.participants) {
+      if (await participantHasJid(groupParticipant, realUser, client, m.chat)) {
+        participant = groupParticipant
+        break
+      }
+    }
     const phone = realUser.split('@')[0]
     if (!participant) {
       return client.sendMessage(m.chat, { text: `💙 @${phone} ya no está en el grupo.`, mentions: [realUser], ...global.miku }, { quoted: m })
     }
-    if (realUser === client.decodeJid(client.user.id)) {
+    if (areSameJid(realUser, client.decodeJid(client.user.id))) {
       return m.reply('💙 No puedo eliminar al *bot* del grupo')
     }
-    if (realUser === ownerGroup) {
+    if (areSameJid(realUser, ownerGroup)) {
       return m.reply('💙 No puedo eliminar al *propietario* del grupo')
     }
-    if (realUser === ownerBot) {
+    if (global.owner.some(owner => areSameJid(realUser, `${owner}@s.whatsapp.net`))) {
       return m.reply('💙 No puedo eliminar al *propietario* del bot')
     }
     if (participant.admin) {
       return m.reply('💙 No puedo eliminar a un *administrador* del grupo')
     }
     try {
-      await client.groupParticipantsUpdate(m.chat, [realUser], 'remove')
+      await client.groupParticipantsUpdate(m.chat, [participant.id], 'remove')
       await client.sendMessage(m.chat, { text: `💙 @${phone} eliminado correctamente`, mentions: [realUser], ...global.miku }, { quoted: m })
     } catch (e) {
       if (e.message === 'forbidden' || e.message?.includes('forbidden')) {

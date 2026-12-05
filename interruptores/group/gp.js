@@ -6,7 +6,8 @@ export default {
     const groupMetadata = m.isGroup ? await client.groupMetadata(from).catch((e) => {}) : ''
     const groupName = groupMetadata.subject;
     const groupBanner = await client.profilePictureUrl(m.chat, 'image').catch(() => 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Hatsune_Miku_logo_%28Project_Sekai%29.svg/1280px-Hatsune_Miku_logo_%28Project_Sekai%29.svg.png')
-    const groupCreator = groupMetadata.owner ? '@' + groupMetadata.owner.split('@')[0] : 'Desconocido';
+    const groupOwnerJid = groupMetadata.ownerPn || groupMetadata.owner
+    const groupCreator = groupOwnerJid ? '@' + groupOwnerJid.split('@')[0].split(':')[0] : 'Desconocido';
     const groupAdmins = groupMetadata?.participants.filter(p => (p.admin === 'admin' || p.admin === 'superadmin')) || []
     const totalParticipants = groupMetadata.participants.length;
     const chatId = m.chat;
@@ -93,7 +94,7 @@ export default {
       
       message = message.replace(/[├┤│┌┐└┘─╭╮╯╰]/g, '')
       
-      const mentionOw = groupMetadata.owner ? groupMetadata.owner : '';
+      const mentionOw = groupOwnerJid || '';
       const mentions = [rawPrimary, mentionOw].filter(Boolean);
       await client.sendContextInfoIndex(m.chat, message, {}, null, false, mentions, { banner: groupBanner, title: groupName, body: dev, redes: global.db.data.settings[client.user.id.split(':')[0] + "@s.whatsapp.net"].link })
     } catch (e) {

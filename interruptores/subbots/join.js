@@ -4,8 +4,7 @@ export default {
   run: async (client, m, args) => {
     const idBot = client.user.id.split(':')[0] + '@s.whatsapp.net'
     const config = global.db.data.settings[idBot]
-    const isOwner2 = [idBot, ...(config.owner ? [config.owner] : []), ...global.owner.map(num => num + '@s.whatsapp.net')].includes(m.sender)
-    if (!isOwner2) return m.reply(mess.socket)
+    if (!m.isOwner) return m.reply(mess.socket)
     if (!args[0]) return m.reply('💙 Ingresa el enlace del grupo para unir el bot.')
     const linkRegex = /chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i
     const match = args[0].match(linkRegex)

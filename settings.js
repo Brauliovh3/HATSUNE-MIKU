@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'
 
 process.env.FORCE_BOT_TMPDIR = 'true'
 
-global.owner = ['51931619252']
+global.owner = ['51926017929']
 global.botNumber = ''
 
 global.sessionName = 'Sessions/Owner'

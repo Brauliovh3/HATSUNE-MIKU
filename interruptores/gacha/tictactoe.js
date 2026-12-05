@@ -1,4 +1,5 @@
 import { format } from 'util';
+import { areSameJid, resolveLidToRealJid } from '../../nucleo/utils.js'
 
 const debugMode = false;
 const winScore = 4999;
@@ -17,8 +18,9 @@ export default {
       return m.reply(`💙 Menciona a alguien para jugar Tic-Tac-Toe.\n\nEjemplo: *${usedPrefix}${command} @usuario*`);
     }
     
-    const mentionedUser = m.mentionedJid[0];
-    if (mentionedUser === m.sender) {
+    const mentionedUser = await resolveLidToRealJid(m.mentionedJid[0], client, m.chat)
+    if (mentionedUser.endsWith('@lid')) return m.reply('💙 No pude obtener el número del usuario mencionado.')
+    if (areSameJid(mentionedUser, m.sender)) {
       return m.reply('💙 No puedes jugar contigo mismo.');
     }
     

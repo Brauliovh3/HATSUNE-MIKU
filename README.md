@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=200&section=header&text=HATSUNE%20MIKU%20BOT&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Fin%20de%20una%20era%20%E2%80%A2%20Proyecto%20archivado&descAlignY=60&descSize=18" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=200&section=header&text=HATSUNE%20MIKU%20BOT&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Proyecto%20reactivado%20%E2%80%A2%20Seguimos%20adelante&descAlignY=60&descSize=18" width="100%"/>
 
 <img src="https://i.pinimg.com/736x/0c/1e/f8/0c1ef8e804983e634fbf13df1044a41f.jpg" width="260"/>
 
 <br/><br/>
 
-![](https://img.shields.io/badge/ESTADO-ARCHIVADO-%23ff007f?style=for-the-badge&labelColor=0d0d0d)
-![](https://img.shields.io/badge/%C3%9ALTIMA_VERSI%C3%93N-2.0.0-%2300e5ff?style=for-the-badge&labelColor=0d0d0d)
-![](https://img.shields.io/badge/MANTENIMIENTO-FINALIZADO-%23bf00ff?style=for-the-badge&labelColor=0d0d0d)
+![](https://img.shields.io/badge/ESTADO-REACTIVADO-%2300e5ff?style=for-the-badge&labelColor=0d0d0d)
+![](https://img.shields.io/badge/%C3%9ALTIMA_VERSI%C3%93N-3.0-%2300e5ff?style=for-the-badge&labelColor=0d0d0d)
+![](https://img.shields.io/badge/MANTENIMIENTO-REACTIVADO-%23bf00ff?style=for-the-badge&labelColor=0d0d0d)
 
 [![GitHub Stars](https://img.shields.io/github/stars/Brauliovh3/HATSUNE-MIKU?style=flat-square&labelColor=0d0d0d&color=ff007f&logo=github&logoColor=white)](https://github.com/Brauliovh3/HATSUNE-MIKU/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/Brauliovh3/HATSUNE-MIKU?style=flat-square&labelColor=0d0d0d&color=00e5ff&logo=github&logoColor=white)](https://github.com/Brauliovh3/HATSUNE-MIKU/network/members)
@@ -16,7 +16,7 @@
 
 <br/>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1800&color=FF007F&center=true&vCenter=true&width=620&lines=Gracias+por+haber+sido+parte+de+esto+%F0%9F%8E%B5;Un+bot+nacido+para+traer+la+magia+de+Miku;El+concierto+termin%C3%B3%2C+la+m%C3%BAsica+queda" alt="Typing SVG"/>
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1800&color=FF007F&center=true&vCenter=true&width=620&lines=Gracias+por+ser+parte+de+esto+%F0%9F%8E%B5;Un+bot+nacido+para+traer+la+magia+de+Miku;El+concierto+contin%C3%BAa%2C+la+m%C3%BAsica+queda" alt="Typing SVG"/>
 
 </div>
 
@@ -29,18 +29,18 @@
 </div>
 
 > [!IMPORTANT]
-> **Este proyecto ha sido archivado y ya no recibe mantenimiento ni actualizaciones.**
-> El código permanece público como recuerdo y como referencia para quien quiera aprender, bifurcarlo (fork) o revivirlo por su cuenta. Es posible que algunas funciones ya no operen, ya que WhatsApp y sus librerías cambian con frecuencia.
+> **Este proyecto ha sido reactivado y vuelve a recibir mantenimiento y actualizaciones.**
+> El código permanece público para la comunidad. Algunas funciones pueden requerir ajustes mientras WhatsApp y sus librerías cambian con frecuencia.
 
 ---
 
 <div align="center">
 
-### 〔 QUÉ FUE HATSUNE MIKU BOT 〕
+### 〔 QUÉ ES HATSUNE MIKU BOT 〕
 
 </div>
 
-**Hatsune Miku Bot** fue una herramienta de automatización para WhatsApp que llevó el encanto de Miku a miles de chats. Construido sobre el núcleo de **Baileys**, funcionaba en tiempo real con módulos de IA, protección de grupos y entretenimiento.
+**Hatsune Miku Bot** es una herramienta de automatización para WhatsApp que lleva el encanto de Miku a los chats. Construido sobre el núcleo de **Baileys**, funciona en tiempo real con módulos de IA, protección de grupos y entretenimiento.
 
 Empezó como un proyecto personal y terminó convirtiéndose en una pequeña comunidad. Cada comando, cada sticker y cada bienvenida personalizada tuvo detrás horas de trabajo, pruebas y mucha curiosidad.
 
@@ -48,11 +48,11 @@ Empezó como un proyecto personal y terminó convirtiéndose en una pequeña com
 
 <div align="center">
 
-### 〔 LO QUE LLEGAMOS A CONSTRUIR 〕
+### 〔 FUNCIONES DEL PROYECTO 〕
 
 </div>
 
-| Módulo | Qué hacía |
+| Módulo | Qué ofrece |
 |:--|:--|
 | 🎙️ **Voz & Texto** | Respuestas multimedia en tiempo real |
 | 🛡️ **Gestión de Grupos** | Administración, permisos y configuración |
@@ -78,10 +78,10 @@ Empezó como un proyecto personal y terminó convirtiéndose en una pequeña com
  ├─ 🚀 CRECIMIENTO ────  Llegan los primeros grupos, los primeros usuarios
  │                       y las primeras estrellas en GitHub.
  │
- ├─ ⚡ VERSIÓN 2.0.0 ──  IA, RPG, stickers, descargas y protección de grupos.
+ ├─ ⚡ VERSIÓN 3.0 ────  IA, RPG, stickers, descargas y protección de grupos.
  │                       El punto más alto del proyecto.
  │
- └─ 🌙 CIERRE ─────────  El proyecto se archiva. Misión cumplida.
+ └─ 💙 REACTIVACIÓN ───  El proyecto vuelve a la vida. Seguimos adelante.
 ```
 
 > *Puedes reemplazar los textos de cada etapa con fechas y anécdotas reales de tu proyecto.*
@@ -155,7 +155,7 @@ npm start
 > ⚡ Al iniciar, se generará un código de vinculación para WhatsApp Web.
 
 > [!WARNING]
-> Como el proyecto ya no se mantiene, las dependencias (especialmente Baileys) pueden estar desactualizadas. Si algo falla, será necesario actualizarlas o adaptar el código.
+> El proyecto está reactivado. Si algo falla, reporta el problema para revisar dependencias y adaptar el código.
 
 </details>
 
@@ -183,7 +183,7 @@ Si quieres montar tu propio bot 24/7, este fue el hosting recomendado en su mome
 
 ### 〔 CONTACTO 〕
 
-El proyecto está cerrado, pero la comunidad sigue ahí.
+El proyecto está reactivado y la comunidad sigue aquí.
 
 <br/>
 
@@ -225,7 +225,7 @@ El proyecto está cerrado, pero la comunidad sigue ahí.
 ### 💙 Gracias por todo
 
 A quienes lo usaron, lo probaron, lo reportaron y lo compartieron:
-**este proyecto existió gracias a ustedes.**
+**este proyecto sigue creciendo gracias a ustedes.**
 
 <br/>
 

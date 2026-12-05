@@ -22,8 +22,7 @@ export default {
     }
     
     
-    const owners = [idBot, ...(config?.owner ? [config.owner] : []), ...global.owner.map(num => num + '@s.whatsapp.net')]
-    if (!owners.includes(m.sender)) return m.reply(mess.socket)
+    if (!m.isOwner) return m.reply(mess.socket)
     
     const value = args.join(' ').trim()
     if (!value) return m.reply(`💙 Debes escribir un nombre de usuario valido.\n> Ejemplo: *${usedPrefix + command} Hatsune Miku*`, m, global.miku)

@@ -192,7 +192,7 @@ export function getGroupAdmins(participants) {
 }
 
 export async function fixLid(client, m) {
-  const rawJid = (m.fromMe && client.user?.id) || m.key?.participant || m.chat || ''
+  const rawJid = (m.fromMe && client.user?.id) || m.key?.participant || m.participant || m.chat || ''
   if (!rawJid) return ''
   const decodedJid = client.decodeJid(rawJid)
   if (!decodedJid || !decodedJid.includes('@lid')) return decodedJid;
@@ -233,11 +233,12 @@ export async function smsg(client, m, store) {
     m.isBot = ['HSK', 'BAE', 'B1E', 'B24E', 'WA'].some((a) => m.id.startsWith(a) && [12, 16, 20, 22, 40].includes(m.id.length)) || /(.)\1{5,}|[^a-zA-Z0-9]|[^0-9A-F]/.test(m.id) || false
     m.isGroup = m.chat.endsWith('@g.us')
    if (!m.isGroup && m.chat.endsWith('@lid')) {
-   if (typeof client.findJidByLid === 'function') {
-    m.chat = client.findJidByLid(m.chat) || m.chat
-   } else {
-    m.chat = m.chat 
-   }}
+    const lidChat = m.chat
+    const resolvedChat = await resolveLidToRealJid(lidChat, client, m.chat)
+    m.chat = resolvedChat !== lidChat
+      ? resolvedChat
+      : (client.findJidByLid?.(lidChat) || lidChat)
+   }
      m.sender = await fixLid(client, m)
    }
   if (m.message) {
@@ -293,7 +294,7 @@ export async function smsg(client, m, store) {
       if (m.msg?.contextInfo?.participant?.endsWith('@lid'))
         m.msg.contextInfo.participant = m?.metadata?.participants?.find((a) => a.lid === m.msg.contextInfo.participant)?.id || m.msg.contextInfo.participant
       m.quoted.sender = await fixLid2(client, m)
-      m.quoted.fromMe = m.quoted.sender === client.decodeJid(client.user?.id)
+      m.quoted.fromMe = areJidsSameUser(m.quoted.sender, client.decodeJid(client.user?.id))
       m.quoted.text = m.quoted.caption || m.quoted.conversation || m.quoted.contentText || m.quoted.selectedDisplayText || m.quoted.title || ''
       m.quoted.msg = extractMessageContent(m.quoted.message[m.quoted.type]) || m.quoted.message[m.quoted.type]
       m.quoted.mentionedJid = m.quoted?.msg?.contextInfo?.mentionedJid || []

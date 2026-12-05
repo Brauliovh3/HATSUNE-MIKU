@@ -237,6 +237,7 @@ anime: `╭━━━🎌 ANIME & REACCIONES 🎌━━━╮
 
 stickers: `╭━━━🎨 STICKERS 🎨━━━╮
 │ 🎨 .s / .sticker - Crear sticker
+│ 🔊 .s2 - Sticker animado con audio
 │ 📦 .newpack / .newstickerpack - Crear pack
 │ 📋 .packlist - Ver packs
 │ 📦 .getpack - Obtener pack

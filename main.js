@@ -8,6 +8,7 @@ import antilink    from './interruptores/antilink.js'
 import level       from './interruptores/level.js'
 import { markDatabaseDirty } from './nucleo/system/database.js'
 import subBotManager from './nucleo/subbotManager.js'
+import { areSameJid, isPrimaryBotForGroup, normalizeJid, participantHasJid, resolveLidToRealJid } from './nucleo/utils.js'
 
 
 const COMMAND_TIMEOUT = 60000
@@ -42,62 +43,10 @@ function safeMsg(fn) {
   })
 }
 
-const normalizeJidDigits    = (jid = '') => String(jid).split(':')[0].replace(/\D/g, '')
-const getBotJid             = (client) => (client.user?.id?.split(':')[0] || client.user?.lid || '') + '@s.whatsapp.net'
-const getAssignedPrimaryBot = (chat)   => chat?.primaryBot || null
-
-const isOwnerBot = (client) => {
-  const botJid = getBotJid(client)
-  return global.owner?.some(num => {
-    const ownerJid = num + '@s.whatsapp.net'
-    return normalizeJidDigits(ownerJid) === normalizeJidDigits(botJid)
-  }) || false
-}
-
-const isSubBotOwner = (client, sender) => {
- 
-  const botJid = getBotJid(client)
-  const sessionId = botJid.split('@')[0]
-  
- 
-  if (!subBotManager.subbots?.has(sessionId)) return false
-  
- 
-  const subbotSettings = global.db.data?.subbots?.[botJid] || {}
-  const owner = subbotSettings.owner
-  
-  if (!owner) return false
-  return normalizeJidDigits(owner) === normalizeJidDigits(sender)
-}
-
-const isPrimaryHandler = (client, chat, sender) => {
-  const assignedBot = getAssignedPrimaryBot(chat)
-  
-  
-  if (isSubBotOwner(client, sender)) return true
-  
-  if (isOwnerBot(client)) return true
-  if (!assignedBot) return true
-
-  const assignedBotClean = normalizeJidDigits(assignedBot)
-  const currentBotClean = normalizeJidDigits(getBotJid(client))
-  
-  const isPrimaryInConns = global.conns?.some(c => {
-    const connId = c.user?.id || c.userId
-    return normalizeJidDigits(connId) === assignedBotClean && c.isInit
-  })
-  
-  const assignedSessionId = assignedBot.split('@')[0]
-  const isPrimarySubBot = subBotManager.subbots?.has(assignedSessionId) && 
-                          subBotManager.subbots?.get(assignedSessionId)?.isInit
-  
-  const isPrimaryConnected = isPrimaryInConns || isPrimarySubBot
-  if (!isPrimaryConnected) return true
-  return assignedBotClean === currentBotClean
-}
-
 export default async (client, m) => {
   const sender = m.sender
+  if (m.isGroup && !await isPrimaryBotForGroup(client, global.db?.data?.chats?.[m.chat], m.chat)) return
+
   let body = m.message?.conversation
     || m.message?.extendedTextMessage?.text
     || m.message?.imageMessage?.caption
@@ -129,7 +78,7 @@ export default async (client, m) => {
 
   if (buttonId && (buttonId.startsWith('menu_') || buttonId.startsWith('shop_') || buttonId.startsWith('buy_'))) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
 
     if (buttonId.startsWith('menu_')) {
       const { processMenuButton } = await import('./interruptores/main/menu.js')
@@ -154,7 +103,7 @@ export default async (client, m) => {
 
 
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
 
     const { processDownload } = await import('./interruptores/downloads/play.js')
     let option = null
@@ -186,7 +135,7 @@ export default async (client, m) => {
 
   if (buttonId && (buttonId.startsWith('waifu_claim_') || buttonId.startsWith('waifu_sell_'))) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
 
     let userId
     try {
@@ -283,7 +232,7 @@ export default async (client, m) => {
 
   if (buttonId && (buttonId.startsWith('gallery_prev_') || buttonId.startsWith('gallery_next_'))) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
 
     const sessionId = buttonId.split('_').slice(2).join('_')
     const session   = gallerySessions.get(sessionId)
@@ -335,7 +284,7 @@ export default async (client, m) => {
 
   if (buttonId && buttonId.startsWith('hgame_')) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
     const { processHgameButton } = await import('./interruptores/nsfw/hgames.js')
     await processHgameButton(client, m, buttonId)
     return
@@ -343,7 +292,7 @@ export default async (client, m) => {
 
   if (buttonId && buttonId.startsWith('game_')) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
     const { processGamesButton } = await import('./interruptores/downloads/games.js')
     await processGamesButton(client, m, buttonId)
     return
@@ -351,7 +300,7 @@ export default async (client, m) => {
 
   if (buttonId && buttonId.startsWith('yt_')) {
     const chatDataBtn = global.db?.data?.chats?.[m.chat]
-    if (m.isGroup && (!isPrimaryHandler(client, chatDataBtn, m.sender) || chatDataBtn?.isBanned)) return
+    if (m.isGroup && chatDataBtn?.isBanned) return
     const { processYouTubeButton } = await import('./interruptores/downloads/yt.js')
     const processed = await processYouTubeButton(client, m)
     if (processed) return
@@ -377,7 +326,7 @@ export default async (client, m) => {
   antilink(client, m)
 
   const from     = m.key.remoteJid
-  const botJid   = getBotJid(client)
+  const botJid   = normalizeJid(client.user?.id || client.user?.lid)
   const chat = global.db.data.chats[m.chat] || {}
   
   const sessionId = botJid.split('@')[0]
@@ -413,13 +362,26 @@ export default async (client, m) => {
     return _groupContextPromise
   }
 
+  const isGroupAdmin = async (jid) => {
+    await ensureGroupContext()
+    for (const participant of groupAdmins || []) {
+      if (await participantHasJid(participant, jid, client, m.chat)) return true
+    }
+    return false
+  }
+
   let isBotAdmins = false
   let isAdmins    = false
-  const isOwners  = [
+  const ownerJids = [
     botJid,
     ...(settings.owner ? [settings.owner] : []),
-    ...global.owner.map(num => num + '@s.whatsapp.net'),
-  ].includes(sender)
+    ...global.owner.map(num => normalizeJid(num)),
+  ].filter(Boolean)
+  const normalizedOwnerJids = await Promise.all(ownerJids.map(ownerJid =>
+    resolveLidToRealJid(normalizeJid(ownerJid), client, m.chat)
+  ))
+  const isOwners = normalizedOwnerJids.some(ownerJid => areSameJid(ownerJid, sender))
+  m.isOwner = isOwners
 
   const allPlugins = Object.entries(global.plugins)
     .filter(([, p]) => p && typeof p.all === 'function')
@@ -512,9 +474,7 @@ export default async (client, m) => {
   let text       = args.join(' ')
   if (!command) return
 
-  const chatData      = global.db.data.chats[from] || {}
-  const consolePrimary = getAssignedPrimaryBot(chatData)
-  if (m.message || !consolePrimary || consolePrimary === botJid) {
+  if (m.message) {
     if (m.isGroup && !groupName) await ensureGroupContext()
     const bodyPreview = typeof body === 'string' && body.length > 50 ? `${body.slice(0, 50)}…` : body
     const h = chalk.bold.blue('╔⚍⚍⚍⚍⚍⚍⚍⚍⚍⚍⚍⚍⚍⚍···')
@@ -523,30 +483,20 @@ export default async (client, m) => {
     console.log(`\n${h}\n${chalk.bold.yellow(`${v} Fecha: ${chalk.whiteBright(moment().format('DD/MM/YY HH:mm:ss'))} p. m.`)}\n${chalk.bold.blueBright(`${v} Usuario: ${chalk.whiteBright(`(${pushname})`)}`)}\n${chalk.bold.magentaBright(`${v} Remitente: ${gradient('deepskyblue', 'darkorchid')(sender)}`)}\n${m.isGroup ? chalk.bold.cyanBright(`${v} Grupo: ${chalk.greenBright(groupName || m.chat.split('@')[0])}\n${v} Mensaje: ${bodyPreview}`) : chalk.bold.greenBright(`${v} Mensaje: ${bodyPreview}`)}\n${t}`)
   }
 
-  const hasPrefix    = settings.prefix === true ? true
-    : (Array.isArray(settings.prefix) ? settings.prefix : typeof settings.prefix === 'string' ? [settings.prefix] : [])
-      .some(p => textToMatch?.startsWith(p))
-  
-  
-  if (m.isGroup && hasPrefix && !isPrimaryHandler(client, chat, sender) && command !== 'setprimary') {
-    return
-  }
-
   if (!isOwners && settings.self)   return
   if (m.chat && !m.chat.endsWith('g.us')) {
     const allowedInPrivate = ['allmenu','help','menu','infobot','botinfo','invite','invitar','ping','speed','p','status','estado','report','reporte','sug','suggest','token','join','unir','logout','reload','self','setbanner','setbotbanner','setchannel','setbotchannel','setbotcurrency','setcurrency','seticon','setboticon','setlink','setbotlink','setbotname','setname','setbotowner','setowner','setimage','setpfp','setprefix','setbotprefix','setstatus','setusername','code','qr',
       'fb','facebook','yt','youtube','play','tiktok','tt','ig','instagram','twitter','x','pinterest','pinterestvid','mediafire','mf','gdrive','gd','apk','modapk','imagen','img','anime-dl','toimg','toimage','sticker','s','wm','take','attp','ttp']
-    if (!global.owner.map(n => n + '@s.whatsapp.net').includes(sender) && !allowedInPrivate.includes(command)) return
+    if (!isOwners && !allowedInPrivate.includes(command)) return
   }
   if (chat?.isBanned && !/^(bot|banchat|unbanchat|enable|disable|options)$/i.test(command)) return
-  if (m.text && user.banned && !global.owner.map(n => n + '@s.whatsapp.net').includes(sender)) {
+  if (m.text && user.banned && !isOwners) {
     await m.reply(`💙 Estás ${user.genre === 'Mujer' ? 'baneada' : user.genre === 'Hombre' ? 'baneado' : 'baneado/a'}, no puedes usar comandos en este bot!\n\n> 🌱 *Razón ›* ${user.bannedReason || 'Sin especificar'}\n\n> 🌱 Si tienes evidencia que respalde que este mensaje es un error, puedes exponer tu caso con un moderador.`)
     return
   }
 
   if (m.isGroup && chat.adminonly) {
-    await ensureGroupContext()
-    isAdmins = groupAdmins.some(p => p.phoneNumber === sender || p.jid === sender || p.id === sender || p.lid === sender)
+    isAdmins = await isGroupAdmin(sender)
   }
   if (chat.adminonly && !isAdmins) return
 
@@ -556,14 +506,13 @@ export default async (client, m) => {
     await safeMsg(() => client.readMessages([m.key]))
     return m.reply(`💙 El comando *${command}* no existe.\n> 🌱 Usa *${usedPrefix}help* para ver la lista de comandos disponibles.`)
   }
-  if (cmdData.isOwner && !global.owner.map(n => n + '@s.whatsapp.net').includes(sender)) {
+  if (cmdData.isOwner && !isOwners) {
     if (settings.prefix === true) return
     return m.reply(`El comando *${command}* no existe.\n> Usa *${usedPrefix}help* para ver la lista de comandos disponibles.`)
   }
   if (m.isGroup && (cmdData.isAdmin || cmdData.botAdmin)) {
-    await ensureGroupContext()
-    isAdmins    = groupAdmins.some(p => p.phoneNumber === sender || p.jid === sender || p.id === sender || p.lid === sender)
-    isBotAdmins = groupAdmins.some(p => p.phoneNumber === botJid  || p.jid === botJid  || p.id === botJid  || p.lid === botJid)
+    isAdmins    = await isGroupAdmin(sender)
+    isBotAdmins = await isGroupAdmin(botJid)
   }
 
   if (cmdData.isAdmin  && !isAdmins)    return client.reply(m.chat, mess.admin,    m)

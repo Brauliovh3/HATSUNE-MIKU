@@ -23,8 +23,7 @@ export default {
     }
     
  
-    const owners = [idBot, ...(config?.owner ? [config.owner] : []), ...global.owner.map(num => num + '@s.whatsapp.net')]
-    if (!owners.includes(m.sender)) return client.reply(m.chat, mess.socket, m)
+    if (!m.isOwner) return client.reply(m.chat, mess.socket, m)
     
     const value = args.join(' ').trim()
     const defaultPrefix = ["#", "/", "!", "."]

@@ -23,8 +23,7 @@ export default {
     }
     
   
-    const owners = [idBot, ...(config?.owner ? [config.owner] : []), ...global.owner.map(num => num + '@s.whatsapp.net')]
-    if (!owners.includes(m.sender)) return m.reply(mess.socket)
+    if (!m.isOwner) return m.reply(mess.socket)
     
     const text = args.join(' ').trim()
     const actual = config.owner || ''

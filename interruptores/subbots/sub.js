@@ -9,6 +9,7 @@ import path         from 'path';
 import chalk        from 'chalk';
 import qrcode       from 'qrcode';
 import subBotManager from '../../nucleo/subbotManager.js';
+import { resolveLidToRealJid } from '../../nucleo/utils.js';
 
 const pendingSessions = new Map();
 const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
@@ -170,10 +171,26 @@ export default {
 
     
     
-    const manualNumber  = args[0] ? DIGITS(args[0]) : '';
-    const rawPhone      = m.sender.split('@')[0].replace(/\D/g, '');
-    const phoneNumber   = normalizePhoneForPairing(manualNumber || rawPhone);
-    const sessionId     = manualNumber || rawPhone;
+    const manualNumber = args[0] ? DIGITS(args[0]) : '';
+    const realSender = await resolveLidToRealJid(m.sender, client, m.chat);
+    const rawPhone = String(realSender || '').endsWith('@s.whatsapp.net')
+      ? DIGITS(realSender.split('@')[0])
+      : '';
+    const phoneNumber = normalizePhoneForPairing(manualNumber || rawPhone);
+    if (!phoneNumber && !isQR) {
+      return m.reply(`💙 No pude obtener tu número real desde WhatsApp.\nUsa *${usedPrefix}code <número con código de país>* para vincular el subbot.`);
+    }
+
+    const qrSessionId = `lid-${DIGITS(m.sender)}`
+    const normalizedSessionId = phoneNumber || qrSessionId;
+    if (!normalizedSessionId || normalizedSessionId === 'lid-') {
+      return m.reply(`💙 No pude generar un identificador de sesión. Intenta de nuevo.`);
+    }
+    const legacySessionId = manualNumber || rawPhone;
+    const sessionIds = [...new Set([normalizedSessionId, legacySessionId].filter(Boolean))];
+    const sessionId = sessionIds.find(id =>
+      fs.existsSync(path.join('./Sessions/subbots', id, 'creds.json'))
+    ) || normalizedSessionId;
     const sessionFolder = `./Sessions/subbots/${sessionId}`;
 
     
@@ -230,7 +247,7 @@ export default {
         markOnlineOnConnect:        true,
         generateHighQualityLinkPreview: false,
         syncFullHistory:            true,
-        shouldSyncHistoryMessage:   true,
+        shouldSyncHistoryMessage:   () => true,
         getMessage:                 async () => '',
         keepAliveIntervalMs:        15_000,
         connectTimeoutMs:           120_000,
@@ -285,6 +302,7 @@ export default {
             }
 
             setTimeout(async () => {
+              silentClose(currentSock);
               try { await subBotManager.startSubBot(sessionId); }
               catch (e) { console.error(chalk.red(`Error iniciando subbot ${sessionId}:`), e.message); }
             }, 3000);

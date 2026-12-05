@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { resolveLidToRealJid } from '../../nucleo/utils.js'
 import { ensureWaifuPvp, simulateWaifuPvpBattle, formatWaifuPvpMessage } from '../../nucleo/gacha/waifuPvp.js'
 
 const dbPath = path.join(process.cwd(), 'src', 'database')
@@ -83,7 +84,9 @@ export default {
     const theirIndex = nums[1]
 
     const mentioned = Array.isArray(m.mentionedJid) ? m.mentionedJid : []
-    const opponentId = mentioned[0] || (m.quoted ? m.quoted.sender : userId)
+    const opponent = mentioned[0] || (m.quoted ? m.quoted.sender : userId)
+    const opponentId = await resolveLidToRealJid(opponent, client, m.chat)
+    if (opponentId.endsWith('@lid')) return m.reply('💙 No pude obtener el número del oponente.')
 
     if (!global.db.data.users[opponentId]) global.db.data.users[opponentId] = {}
     const oppUser = global.db.data.users[opponentId]

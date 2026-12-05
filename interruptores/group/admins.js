@@ -23,7 +23,7 @@ let handler = async (client, m) => {
   message += `━━━━━━━━━━━━━━━━━━\n\n`;
 
   if (groupOwner) {
-    const ownerNumber = groupOwner.id.split('@')[0];
+    const ownerNumber = (groupOwner.phoneNumber || groupOwner.id).split('@')[0].split(':')[0];
     const ownerName = groupOwner.notify || groupOwner.name || ownerNumber;
     message += `👑 *OWNER/CREADOR*\n`;
     message += `👤 @${ownerNumber}\n`;
@@ -32,7 +32,7 @@ let handler = async (client, m) => {
 
   message += `⭐ *ADMINISTRADORES*\n`;
   groupAdmins.forEach((admin, index) => {
-    const adminNumber = admin.id.split('@')[0];
+    const adminNumber = (admin.phoneNumber || admin.id).split('@')[0].split(':')[0];
     const adminName = admin.notify || admin.name || adminNumber;
     const role = admin.admin === 'superadmin' ? '👑 Owner' : '⭐ Admin';
     const num = (index + 1).toString().padStart(2, '0');

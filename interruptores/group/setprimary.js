@@ -1,22 +1,11 @@
-import { resolveLidToRealJid } from "../../nucleo/utils.js"
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url'
+import { areSameJid, invalidateGroupCache, normalizeJid, participantHasJid, resolveLidToRealJid } from "../../nucleo/utils.js"
 
-const normalizeJid = (jid = '') => String(jid).split(':')[0].replace(/\D/g, '')
-
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
-const getBotsFromFolder = (folderName) => {
-  const basePath = path.join(dirname, '../../Sessions', folderName)
-  if (!fs.existsSync(basePath)) return []
-  return fs.readdirSync(basePath).filter((dir) => fs.existsSync(path.join(basePath, dir, 'creds.json'))).map((id) => id.replace(/\D/g, '') + '@s.whatsapp.net')
-}
-
-const getAllowedBots = (mainBotJid) => {
-  const subs = getBotsFromFolder('subbots')
-  return [...new Set([...subs, mainBotJid])]
-}
+const getAllowedBots = () => [...new Set(
+  (global.conns || [])
+    .filter(bot => bot?.isInit)
+    .map(bot => bot.user?.id || bot.user?.lid || bot.userId)
+    .filter(Boolean)
+)]
 
 export default {
   command: ['setprimary'],
@@ -25,26 +14,34 @@ export default {
   run: async (client, m, args, usedPrefix, command) => {
     try {
       const chat = global.db.data.chats[m.chat]
-      const mentioned = m.mentionedJid
+      const mentioned = Array.isArray(m.mentionedJid) ? m.mentionedJid : []
       const who2 = mentioned.length > 0 ? mentioned[0] : m.quoted?.sender || false
-     const who = await resolveLidToRealJid(who2, client, m.chat);
       if (!who2) {
         return client.reply(m.chat, `💙 Por favor menciona un bot para convertirlo en primario.`, m, global.miku)
       }
-      const groupMetadata = m.isGroup ? await client.groupMetadata(m.chat).catch(() => {}) : ''
-      const groupParticipants = groupMetadata?.participants?.map((p) => p.phoneNumber || p.jid || p.id || p.lid) || []
-      const mainBotJid = global.client.user.id.split(':')[0] + '@s.whatsapp.net'
-      const allowedBots = getAllowedBots(mainBotJid)
-      if (!allowedBots.includes(who)) {
+      const who = await resolveLidToRealJid(who2, client, m.chat)
+      const allowedBots = await Promise.all(getAllowedBots().map(bot =>
+        resolveLidToRealJid(bot, client, m.chat)
+      ))
+      if (!allowedBots.some(bot => areSameJid(bot, who))) {
         return client.reply(m.chat, `💙 El usuario mencionado no es una instancia de Sub-Bot.`, m, global.miku)
       }
-      if (!groupParticipants.includes(who)) {
+      const groupMetadata = m.isGroup ? await client.groupMetadata(m.chat).catch(() => null) : null
+      let isParticipant = false
+      for (const participant of groupMetadata?.participants || []) {
+        if (await participantHasJid(participant, who, client, m.chat)) {
+          isParticipant = true
+          break
+        }
+      }
+      if (!isParticipant) {
         return client.reply(m.chat, ` El bot mencionado no está presente en este grupo.`, m, global.miku)
       }
-      if (normalizeJid(chat.primaryBot) === normalizeJid(who)) {
+      if (areSameJid(chat.primaryBot, who)) {
         return client.reply(m.chat, ` @${who.split('@')[0]} ya es el Bot principal del Grupo.`, m, global.miku, { mentions: [who] })
       }
-      chat.primaryBot = who
+      chat.primaryBot = normalizeJid(who)
+      invalidateGroupCache(m.chat)
       await client.reply(m.chat, ` Se ha establecido a @${who.split('@')[0]} como bot primario de este grupo.
 > Ahora todos los comandos de este grupo serán ejecutados por @${who.split('@')[0]}.`, m, global.miku, { mentions: [who] })
     } catch (e) {

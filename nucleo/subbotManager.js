@@ -41,58 +41,7 @@ async function getBaileysVersion() {
   return version
 }
 
-const cleanJid     = (jid = '') => jid.replace(/:\d+/, '').split('@')[0]
-const normalizeJid = (jid = '') => String(jid).split(':')[0].replace(/\D/g, '')
-
-const shouldProcessRaw = (sock, raw) => {
-  const chatJid = raw.key?.remoteJid
-  const isGroup = chatJid?.endsWith('@g.us')
-  const db = global.db?.data
-
-  if (!isGroup) return true
-  if (!db) return true
-
-  db.chats ??= {}
-  const chat = db.chats[chatJid] ??= {}
-  chat.users ??= {}
-  chat.mutedUsers ??= {}
-  chat.isBanned ??= false
-  chat.economy ??= true
-  chat.adminonly ??= false
-  chat.antilinks ??= true
-
-  
-  const currentBotId = sock.user?.id
-  const normalizeJid = (jid = '') => String(jid).split(':')[0].replace(/\D/g, '')
-  const currentBotClean = normalizeJid(currentBotId)
-
-
-  const sessionId = currentBotClean
-  const isSubBotSession = subBotManager?.subbots?.has(sessionId) && 
-                          subBotManager?.subbots?.get(sessionId)?.isInit
-  
-  if (isSubBotSession) return true
-
-  const primaryBotId = chat.primaryBot
-
-  if (!primaryBotId) return true
-
-  const primaryBotClean = normalizeJid(primaryBotId)
-
-  const isPrimaryInConns = global.conns?.some(c => {
-    const connId = c.user?.id || c.userId
-    return normalizeJid(connId) === primaryBotClean && c.isInit
-  })
-  
-  const primarySessionId = primaryBotId.split('@')[0]
-  const isPrimarySubBot = subBotManager?.subbots?.has(primarySessionId) && 
-                          subBotManager?.subbots?.get(primarySessionId)?.isInit
-  
-  const isPrimaryConnected = isPrimaryInConns || isPrimarySubBot
-
-  if (!isPrimaryConnected) return true
-  return primaryBotClean === currentBotClean
-}
+const cleanJid = (jid = '') => jid.replace(/:\d+/, '').split('@')[0]
 
 const removeFromConns = (sessionId) => {
   for (let i = global.conns.length - 1; i >= 0; i--) {
@@ -183,7 +132,7 @@ class SubBotManager {
         markOnlineOnConnect:      true,
         generateHighQualityLinkPreview: false,
         syncFullHistory:          true,
-        shouldSyncHistoryMessage: true,
+        shouldSyncHistoryMessage: () => true,
         getMessage:               async () => '',
         msgRetryCounterCache,
         userDevicesCache,
@@ -263,10 +212,11 @@ class SubBotManager {
             this.subbots.set(sessionId, sock)
             optimizer.registerSession(sessionId, 'Sub', { userId: sock.userId })
             
-            try { 
-              const { default: events } = await import('../events.js')
-              await events(sock, null) 
-            } catch (e) {}
+            try {
+              await events(sock, null)
+            } catch (err) {
+              console.error(chalk.red(`[Subbot ${sessionId}] Error registrando eventos:`), err)
+            }
             
             resolve()
           }
@@ -278,7 +228,11 @@ class SubBotManager {
       const attachEvents = (sock) => {
         const safeHandler = (eventName, handler) => {
           return async (...args) => {
-            try { await handler(...args) } catch (err) {}
+            try {
+              await handler(...args)
+            } catch (err) {
+              console.error(chalk.red(`[Subbot ${sessionId}] Error en ${eventName}:`), err)
+            }
           };
         };
         
@@ -312,7 +266,11 @@ class SubBotManager {
 
             if (!optimizer.active) optimizer.start()
             optimizer.registerSession(sessionId, 'Sub', { userId: sock.userId })
-            try { await events(sock, null) } catch (e) {}
+            try {
+              await events(sock, null)
+            } catch (err) {
+              console.error(chalk.red(`[Subbot ${sessionId}] Error registrando eventos:`), err)
+            }
             return
           }
 
@@ -328,7 +286,12 @@ class SubBotManager {
 
               const delayMs = 1000 + Math.floor(Math.random() * 4000)
               setTimeout(async () => {
-                try { await reconectar() } catch (err) { this.startingSubbots.delete(sessionId) }
+                try {
+                  await reconectar()
+                } catch (err) {
+                  this.startingSubbots.delete(sessionId)
+                  console.error(chalk.red(`[Subbot ${sessionId}] Error al reconectar:`), err)
+                }
               }, delayMs)
               return
             }
@@ -372,7 +335,6 @@ class SubBotManager {
 
           for (const raw of messages) {
             if (!raw.message) continue
-            if (!shouldProcessRaw(sock, raw)) continue
 
             const sender = raw.key?.remoteJid || raw.key?.participant || 'unknown'
             const now = Date.now()
@@ -425,6 +387,7 @@ class SubBotManager {
     } catch (err) {
       this.startingSubbots.delete(sessionId)
       this.subbots.delete(sessionId)
+      console.error(chalk.red(`[Subbot ${sessionId}] Error al iniciar:`), err)
       if (fs.existsSync(sessionFolder) && fs.existsSync(path.join(sessionFolder, 'creds.json'))) {
         const intento = reintentos.get(sessionId) || 0
         if (intento < 5) {

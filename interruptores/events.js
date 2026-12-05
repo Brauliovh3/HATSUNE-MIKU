@@ -1,22 +1,9 @@
 import fetch from 'node-fetch'
 let WAMessageStubType = (await import('@whiskeysockets/baileys')).default
 import chalk from 'chalk'
+import { areSameJid, invalidateGroupCache, isPrimaryBotForGroup, normalizeJid, resolveLidToRealJid } from '../nucleo/utils.js'
 
-const normalizeJidDigits = (jid = '') => String(jid).split(':')[0].replace(/\D/g, '');
-const getBotJid = (client) => (client.user?.id?.split(':')[0] || client.user?.lid || '') + '@s.whatsapp.net';
-
-const isPrimaryHandler = (client, chat) => {
-  const assignedBot = chat?.primaryBot;
-  if (!assignedBot) return true;
-  const assignedBotClean = normalizeJidDigits(assignedBot);
-  const currentBotClean = normalizeJidDigits(getBotJid(client));
-  const isPrimaryConnected = global.conns?.some(c => {
-    const connId = c.user?.id || c.userId;
-    return normalizeJidDigits(connId) === assignedBotClean && c.isInit;
-  });
-  if (!isPrimaryConnected) return true;
-  return assignedBotClean === currentBotClean;
-};
+const getBotJid = (client) => normalizeJid(client.user?.id || client.user?.lid);
 
 const _welcomeQueue = []
 let _welcomeRunning = false
@@ -66,12 +53,14 @@ export default async (client, m) => {
         return;
       }
 
+      invalidateGroupCache(anu.id)
+
       if (client.ws?.socket?.readyState !== 1) {
         return;
       }
 
       const chat = global?.db?.data?.chats?.[anu.id] || {}
-      const botId = client.user.id.split(':')[0] + '@s.whatsapp.net'
+      const botId = getBotJid(client)
       const isSelf = global.db.data.settings[botId]?.self ?? false
       if (isSelf) return
 
@@ -84,7 +73,7 @@ export default async (client, m) => {
       const shouldAdminAlert = (action === 'promote' || action === 'demote') && chat?.alerts
 
       if (!shouldWelcome && !shouldGoodbye && !shouldKickAlert && !shouldAdminAlert) return
-      if (!isPrimaryHandler(client, chat)) return
+      if (!await isPrimaryBotForGroup(client, chat, anu.id)) return
 
       let metadata = {};
       try {
@@ -122,7 +111,7 @@ export default async (client, m) => {
         if (!validJid || typeof validJid !== 'string' || !validJid.includes('@')) {
           continue;
         }
-        
+        validJid = await resolveLidToRealJid(validJid, client, anu.id)
         const phone = validJid.split('@')[0];
 
         
@@ -159,8 +148,8 @@ export default async (client, m) => {
         }
         
         if (isRemove && (shouldGoodbye || shouldKickAlert)) {
-          const kicker = anu.author;
-          const isKick = kicker && kicker !== validJid;
+          const kicker = anu.author ? await resolveLidToRealJid(anu.author, client, anu.id) : ''
+          const isKick = kicker && !areSameJid(kicker, validJid)
 
           const kickedParticipant = metadata?.participants?.find(p => p.id === validJid || p.phoneNumber === validJid || p.jid === validJid);
           const kickedName = kickedParticipant?.notify || kickedParticipant?.name || phone;
@@ -232,12 +221,14 @@ export default async (client, m) => {
   const m = messages[0]
   if (!m.messageStubType) return
   const id = m.key.remoteJid
+  if (!id?.endsWith('@g.us')) return
   const chat = global.db.data.chats[id]
-  if (!chat?.alerts || !isPrimaryHandler(client, chat)) return
-  const botId = client.user.id.split(':')[0] + '@s.whatsapp.net'
+  if (!chat?.alerts || !await isPrimaryBotForGroup(client, chat, id)) return
+  const botId = getBotJid(client)
   const isSelf = global.db.data.settings[botId]?.self ?? false
   if (isSelf) return
-  const actor = m.key?.participant || m.participant || m.key?.remoteJid
+  const rawActor = m.key?.participant || m.participant || m.key?.remoteJid
+  const actor = await resolveLidToRealJid(rawActor, client, id)
   const phone = actor.split('@')[0]
   const groupMetadata = await client.groupMetadata(id).catch(() => null)
   const groupAdmins = groupMetadata?.participants.filter(p => (p.admin === 'admin' || p.admin === 'superadmin')) || []

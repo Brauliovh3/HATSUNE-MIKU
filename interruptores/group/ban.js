@@ -1,3 +1,5 @@
+import { areSameJid, normalizeJid, resolveLidToRealJid } from '../../nucleo/utils.js'
+
 export default {
   command: ['ban', 'unban'],
   category: 'grupo',
@@ -17,10 +19,12 @@ export default {
       return m.reply(`💙 *Uso del comando*\n\n💙 _Banear ›_ *${usedPrefix}ban @usuario [razón]*\n💙 _Desbanear ›_ *${usedPrefix}unban @usuario*\n\n💙 _Ejemplo:_ *${usedPrefix}ban @1234567890 irrespeto*`, global.miku)
     }
     
-    const targetJid = target.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
-    const ownerNumber = global.owner[0] + '@s.whatsapp.net'
+    const targetJid = await resolveLidToRealJid(normalizeJid(target), client, m.chat)
+    if (targetJid.endsWith('@lid')) {
+      return m.reply('💙 No pude obtener el número del usuario. Asegúrate de que esté en el grupo e inténtalo de nuevo.', global.miku)
+    }
     
-    if (command === 'ban' && targetJid === ownerNumber) {
+    if (command === 'ban' && global.owner.some(owner => areSameJid(targetJid, normalizeJid(owner)))) {
       return m.reply(`💙 No puedes banear al *owner principal*.`, global.miku)
     }
     

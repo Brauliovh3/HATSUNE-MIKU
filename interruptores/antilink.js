@@ -1,3 +1,5 @@
+import { areSameJid, getGroupMetadata, normalizeJid, participantHasJid } from '../nucleo/utils.js'
+
 const linkRegex = /(https?:\/\/)?(chat\.whatsapp\.com\/[0-9A-Za-z]{20,24}|whatsapp\.com\/channel\/[0-9A-Za-z]{20,24})/i
 const allowedLinks = ['https://www.whatsapp.com/channel/0029VajYamSIHphMAl3ABi1o']
 
@@ -25,18 +27,23 @@ if (!m.isGroup || !m.text) return
 const chat = global?.db?.data?.chats?.[m.chat]
 if (!chat?.antilinks) return
 
-const { getGroupMetadata } = await import('../nucleo/utils.js')
 const groupMetadata = await getGroupMetadata(client, m.chat)
 if (!groupMetadata) return
 const participants = groupMetadata.participants || []
-const groupAdmins = participants.filter(p => p.admin).map(p => p.phoneNumber || p.jid || p.id || p.lid)
-const isAdmin = groupAdmins.includes(m.sender)
-const botId = client.user.id.split(':')[0] + '@s.whatsapp.net'
-const isBotAdmin = groupAdmins.includes(botId)
+const groupAdmins = participants.filter(p => p.admin)
+const adminMatches = async (jid) => {
+  for (const participant of groupAdmins) {
+    if (await participantHasJid(participant, jid, client, m.chat)) return true
+  }
+  return false
+}
+const isAdmin = await adminMatches(m.sender)
+const botId = normalizeJid(client.user?.id || client.user?.lid)
+const isBotAdmin = await adminMatches(botId)
 const isSelf = global.db.data.settings[botId]?.self ?? false
 if (isSelf) return
 const primaryBotId = chat?.primaryBot
-const isPrimary = !primaryBotId || primaryBotId === botId
+const isPrimary = !primaryBotId || areSameJid(primaryBotId, botId)
 const fullText = m.text + ' ' + (m.args || []).join(' ')
 const isGroupLink = linkRegex.test(fullText)
 const hasAllowedLink = allowedLinks.some(link => fullText.includes(link))

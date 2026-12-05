@@ -15,7 +15,7 @@ export default {
       `╭✦ ꒰ 🩵🎤 *Lista de Usuarios* 🎤🩵 ꒱ ✦╮\n`
 
     for (const mem of participants) {
-      teks += `│ 🩵🎵 @${mem.id.split('@')[0]}\n`
+      teks += `│ 🩵🎵 @${(mem.phoneNumber || mem.id).split('@')[0].split(':')[0]}\n`
     }
 
     teks += `╰✦──────────────────✦╯\n` +

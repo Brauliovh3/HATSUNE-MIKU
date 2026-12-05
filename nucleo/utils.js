@@ -12,8 +12,29 @@ function getCachedMetadata(groupChatId) {
 
 function normalizeToJid(phone) {
   if (!phone) return null
-  const base = typeof phone === 'number' ? phone.toString() : phone.replace(/\D/g, '')
+  const value = String(phone).split('@')[0].split(':')[0]
+  const base = value.replace(/\D/g, '')
   return base ? `${base}@s.whatsapp.net` : null
+}
+
+export function normalizeJid(jid) {
+  const value = String(jid || '').trim()
+  if (!value) return ''
+
+  const at = value.lastIndexOf('@')
+  if (at === -1) return normalizeToJid(value) || ''
+
+  const user = value.slice(0, at).split(':')[0]
+  const server = value.slice(at + 1)
+  if (server === 's.whatsapp.net' || server === 'c.us' || server === 'hosted') {
+    return normalizeToJid(user) || ''
+  }
+  return `${user}@${server}`
+}
+
+export function areSameJid(left, right) {
+  const normalizedLeft = normalizeJid(left)
+  return Boolean(normalizedLeft) && normalizedLeft === normalizeJid(right)
 }
 
 export async function getGroupMetadata(client, jid) {
@@ -82,30 +103,131 @@ export function pruneGroupCache() {
 
 export async function resolveLidToRealJid(lid, client, groupChatId) {
   const input = lid?.toString().trim()
-  if (!input || !groupChatId?.endsWith('@g.us')) return input
+  if (!input) return input
 
-  if (input.endsWith('@s.whatsapp.net')) return input
+  const normalizedInput = normalizeJid(input)
+  if (normalizedInput.endsWith('@s.whatsapp.net')) return normalizedInput
 
   if (lidCache.has(input)) return lidCache.get(input)
 
-  const lidBase = input.split('@')[0]
-  const metadata = await getGroupMetadata(client, groupChatId)
-
-  if (!metadata) {
-    lidCache.set(input, input)
-    return input
+  const lookupPhoneNumber = async () => {
+    const mapped = await client?.signalRepository?.lidMapping?.getPNForLID?.(input)
+    return normalizeToJid(mapped)
   }
 
-  for (const p of metadata.participants || []) {
-    const idBase  = p?.id?.split('@')[0]?.trim()
-    const phone   = normalizeToJid(p?.phoneNumber)
-    if (!idBase || !phone) continue
-    if (idBase === lidBase) {
+  let phone = await lookupPhoneNumber()
+  if (phone) {
+    lidCache.set(input, phone)
+    return phone
+  }
+
+  if (groupChatId?.endsWith('@g.us')) {
+    const metadata = await getGroupMetadata(client, groupChatId)
+    for (const participant of metadata?.participants || []) {
+      const aliases = [participant?.id, participant?.jid, participant?.lid].filter(Boolean)
+      if (!aliases.some(alias => areSameJid(alias, input))) continue
+
+      phone = normalizeToJid(participant.phoneNumber)
+        || (participant.id && !/@(?:hosted\.)?lid$/.test(participant.id)
+          ? normalizeToJid(participant.id)
+          : null)
+      if (phone) {
+        lidCache.set(input, phone)
+        return phone
+      }
+    }
+
+    phone = await lookupPhoneNumber()
+    if (phone) {
       lidCache.set(input, phone)
       return phone
     }
   }
 
-  lidCache.set(input, input)
   return input
+}
+
+export async function participantHasJid(participant, jid, client, groupChatId) {
+  const aliases = [
+    participant?.phoneNumber,
+    participant?.jid,
+    participant?.id,
+    participant?.lid,
+  ].filter(Boolean)
+
+  if (aliases.some(alias => areSameJid(alias, jid))) return true
+
+  for (const alias of aliases) {
+    if (!/@(?:hosted\.)?lid$/.test(String(alias))) continue
+    const resolved = await resolveLidToRealJid(alias, client, groupChatId)
+    if (areSameJid(resolved, jid)) return true
+  }
+
+  return false
+}
+
+export async function isPrimaryBotForGroup(client, chat, groupChatId) {
+  const currentId = client?.user?.id || client?.user?.lid || client?.userId
+  const currentJid = await resolveLidToRealJid(currentId, client, groupChatId)
+  if (!currentJid) return true
+
+  const connections = [...new Set([...(global.conns || []), global.client, client].filter(Boolean))]
+  const activeConnections = connections.filter(sock => sock?.isInit && sock.user)
+  if (client?.user && !activeConnections.includes(client)) activeConnections.push(client)
+
+  const candidates = []
+  for (const sock of activeConnections) {
+    const rawIds = [sock.user?.id, sock.user?.lid, sock.userId].filter(Boolean)
+    const jid = await resolveLidToRealJid(rawIds[0], client, groupChatId)
+    if (!jid) continue
+
+    const aliases = [...new Set([jid, ...rawIds.map(normalizeJid)].filter(Boolean))]
+    candidates.push({ sock, jid, aliases })
+  }
+
+  const metadata = await getGroupMetadata(client, groupChatId)
+  let presentCandidates = []
+  if (Array.isArray(metadata?.participants)) {
+    const participantJids = new Set(metadata.participants.flatMap(participant =>
+      [participant?.phoneNumber, participant?.jid, participant?.id, participant?.lid]
+        .filter(Boolean)
+        .map(normalizeJid)
+    ))
+    presentCandidates = candidates.filter(candidate =>
+      candidate.aliases.some(alias => participantJids.has(alias))
+    )
+
+    if (!presentCandidates.some(candidate => areSameJid(candidate.jid, currentJid))) {
+      const currentAliases = [client.user?.id, client.user?.lid, client.userId]
+        .filter(Boolean)
+        .map(normalizeJid)
+      presentCandidates.push({ sock: client, jid: currentJid, aliases: currentAliases })
     }
+  } else {
+    presentCandidates = candidates
+  }
+
+  const configuredPrimary = chat?.primaryBot
+    ? await resolveLidToRealJid(chat.primaryBot, client, groupChatId)
+    : null
+  const configuredCandidate = presentCandidates.find(candidate =>
+    configuredPrimary && areSameJid(candidate.jid, configuredPrimary)
+  )
+
+  const mainJid = global.client
+    ? await resolveLidToRealJid(
+      global.client.user?.id || global.client.user?.lid || global.client.userId,
+      client,
+      groupChatId
+    )
+    : null
+  const mainCandidate = presentCandidates.find(candidate =>
+    mainJid && areSameJid(candidate.jid, mainJid)
+  )
+
+  const selected = configuredCandidate
+    || mainCandidate
+    || [...presentCandidates].sort((a, b) => a.jid.localeCompare(b.jid))[0]
+
+  return selected ? areSameJid(selected.jid, currentJid) : true
+}
