@@ -286,8 +286,8 @@ export default {
   run: async (client, m, args, usedPrefix, command) => {
     const botJid = (client.user?.id?.split(':')[0] || client.user?.lid) + '@s.whatsapp.net'
     const settings = global.db.data.settings[botJid] || {}
-    const channelId = settings.id || '120363315369913363@newsletter'
-    const channelName = settings.nameid || '💙HATSUNE MIKU CHANNEL💙'
+    const channelId = settings.id || '120363429448034980@newsletter'
+    const channelName = settings.nameid || '💙 MIKU CHAN CHANNEL 💙'
 
     try {
       const quoted = m.quoted || null

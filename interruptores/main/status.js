@@ -73,7 +73,7 @@ export default {
         mentionedJid: [m.sender],
         isForwarded: true,
         forwardedNewsletterMessageInfo: {
-          newsletterJid: botSettings.id || "120363315369913363@newsletter",
+          newsletterJid: botSettings.id || "120363429448034980@newsletter",
           serverMessageId: '',
           newsletterName: botSettings.nameid || "Hatsune Miku Status"
         }

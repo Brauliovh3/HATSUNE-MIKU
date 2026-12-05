@@ -10,8 +10,8 @@ export default {
     const botSettings = db.settings[botId] || {}
     const monedas = botSettings?.currency || 'monedas'
     const imgCofre = 'https://file.garden/ae-9DPf0ekWVe7ex/cofre.png'
-    const canalId = botSettings.id || "120363315369913363@newsletter"
-    const canalName = botSettings.nameid || "Hatsune Miku Channel"
+    const canalId = botSettings.id || "120363429448034980@newsletter"
+    const canalName = botSettings.nameid || "💙 MIKU CHAN CHANNEL 💙"
     const chatData = db.chats[chatId]
 
     if (!chatData) return m.reply(`💙 Usa primero cualquier comando para registrarte.`)

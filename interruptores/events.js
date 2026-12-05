@@ -129,9 +129,9 @@ export default async (client, m) => {
         const contextInfo = {
           isForwarded: true,
           forwardedNewsletterMessageInfo: {
-            newsletterJid: botSettings.id || '120363315369913363@newsletter',
+            newsletterJid: botSettings.id || '120363429448034980@newsletter',
             serverMessageId: '0',
-            newsletterName: botSettings.nameid || '💙 HATSUNE MIKU CHANNEL💙'
+            newsletterName: botSettings.nameid || '💙 MIKU CHAN CHANNEL 💙'
           },
           mentionedJid: [validJid]
         };
@@ -192,9 +192,9 @@ export default async (client, m) => {
                 const kickContextInfo = {
                   isForwarded: true,
                   forwardedNewsletterMessageInfo: {
-                    newsletterJid: botSettings.id || '120363315369913363@newsletter',
+                    newsletterJid: botSettings.id || '120363429448034980@newsletter',
                     serverMessageId: '0',
-                    newsletterName: botSettings.nameid || '💙 HATSUNE MIKU CHANNEL💙'
+                    newsletterName: botSettings.nameid || '💙 MIKU CHAN CHANNEL 💙'
                   },
                   mentionedJid: [validJid, kicker, ...groupAdmins.map(v => v.id)]
                 };
@@ -248,9 +248,9 @@ export default async (client, m) => {
   const contextInfo = {
     isForwarded: true,
     forwardedNewsletterMessageInfo: {
-      newsletterJid: botSettings.id || '120363315369913363@newsletter',
+      newsletterJid: botSettings.id || '120363429448034980@newsletter',
       serverMessageId: '0',
-      newsletterName: botSettings.nameid || '💙 HATSUNE MIKU CHANNEL💙'
+      newsletterName: botSettings.nameid || '💙 MIKU CHAN CHANNEL 💙'
     },
     mentionedJid: [actor, ...groupAdmins.map(v => v.id)]
   }
@@ -266,12 +266,6 @@ export default async (client, m) => {
   }
   if (m.messageStubType == 24) {
     await safeSend(client, id, { text: `💙 *@${phone}* cambió la descripción del grupo.`, contextInfo })
-  }
-  if (m.messageStubType == 25) {
-    await safeSend(client, id, { text: `💙 *@${phone}* cambió los ajustes del grupo para permitir que ${m.messageStubParameters[0] == 'on' ? 'solo admins' : 'todos'} puedan configurar el grupo.`, contextInfo })
-  }
-  if (m.messageStubType == 26) {
-    await safeSend(client, id, { text: `💙 *@${phone}* cambió los ajustes del grupo para permitir que ${m.messageStubParameters[0] === 'on' ? 'solo los administradores puedan enviar mensajes al grupo.' : 'todos los miembros puedan enviar mensajes al grupo.'}`, contextInfo })
   }
   /* Desactivado temporalmente - causa conflictos con eventos de kick
   const botNumber = client.decodeJid(client.user?.id)

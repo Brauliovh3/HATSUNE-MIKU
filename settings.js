@@ -27,9 +27,9 @@ global.miku = {
   contextInfo: { 
     isForwarded: true, 
     forwardedNewsletterMessageInfo: { 
-      newsletterJid: "120363315369913363@newsletter", 
+      newsletterJid: "120363429448034980@newsletter",
       serverMessageId: "0", 
-      newsletterName: "💙 HATSUNE MIKU CHANNEL💙"
+      newsletterName: "💙 MIKU CHAN CHANNEL 💙"
     }
   }
 }

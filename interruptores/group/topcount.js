@@ -10,8 +10,8 @@ export default {
     const botId = client.user.id.split(':')[0] + '@s.whatsapp.net'
     const botSettings = db.settings[botId] || {}
     const imgTop = 'https://i.pinimg.com/736x/0c/1e/f8/0c1ef8e804983e634fbf13df1044a41f.jpg'
-    const canalId = botSettings.id || "120363315369913363@newsletter"
-    const canalName = botSettings.nameid || "Hatsune Miku Channel"
+    const canalId = botSettings.id || "120363429448034980@newsletter"
+    const canalName = botSettings.nameid || "💙 MIKU CHAN CHANNEL 💙"
     const chatData = db.chats[chatId]
     const now = new Date()
     const daysArg = args[0] ? parseInt(args[0]) : 1
