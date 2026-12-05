@@ -3,11 +3,11 @@ import fetch from 'node-fetch'
 import fs from 'fs'
 import path from 'path'
 import { DOWNLOAD_TMP_DIR, STORAGE_LIMITS, ensureDir, hasEnoughDiskSpace, isNoSpaceError, cleanProjectStorage, readableBytes } from '../../nucleo/system/storage.js'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const _h=[121241242141].map(c=>String.fromCharCode(c)).join('')
 const NEW_API_BASE = process.env.NEW_API_BASE || `https://${_h}`
 const NEW_API_KEY = process.env.NEW_API_KEY || [124151515].map(c=>String.fromCharCode(c)).join('')
-const ALYA_KEY = [5151515].map(c => String.fromCharCode(c)).join('')
 const ALYA_TIMEOUT_MS = Number(process.env.ALYA_TIMEOUT_MS || 15000)
 const ALYA_RETRIES = Number(process.env.ALYA_RETRIES || 2)
 const ALYA_RETRY_DELAY_MS = Number(process.env.ALYA_RETRY_DELAY_MS || 800)
@@ -151,14 +151,14 @@ async function getNewApiDownload(youtubeUrl, type, quality = null, timeoutMs = 2
 function getAudioApis(youtubeUrl) {
   return [
     async () => {
-      const alyaUrl = `https://api.alyacore.xyz/dl/ytmp3?url=${encodeURIComponent(youtubeUrl)}&key=${encodeURIComponent(ALYA_KEY)}`
+      const alyaUrl = alyaCoreUrl('/dl/ytmp3', { url: youtubeUrl })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
       const alyaDl = alyaJson?.status === true ? alyaJson?.data?.dl : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: false, title: alyaJson?.data?.fileName?.replace('.mp3', '') || 'Audio', thumbnail: alyaJson?.data?.thumbnail || null }
       throw new Error('AlyaCore v1 Falló')
     },
     async () => {
-      const alyaUrl = `https://api.alyacore.xyz/dl/ytmp3v2?url=${encodeURIComponent(youtubeUrl)}&key=${encodeURIComponent(ALYA_KEY)}`
+      const alyaUrl = alyaCoreUrl('/dl/ytmp3v2', { url: youtubeUrl })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
       const alyaDl = alyaJson?.status !== false ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'audio')) : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: false, title: alyaJson?.data?.title || 'Audio', thumbnail: alyaJson?.data?.thumbnail || null }
@@ -175,14 +175,14 @@ function getAudioApis(youtubeUrl) {
 function getVideoApis(youtubeUrl, quality = '360') {
   return [
     async () => {
-      const alyaUrl = `https://api.alyacore.xyz/dl/ytmp4?url=${encodeURIComponent(youtubeUrl)}&quality=${quality}&key=${encodeURIComponent(ALYA_KEY)}`
+      const alyaUrl = alyaCoreUrl('/dl/ytmp4', { url: youtubeUrl, quality })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
       const alyaDl = alyaJson?.status === true ? alyaJson?.data?.dl : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: /googlevideo\.com/i.test(alyaDl), title: alyaJson?.data?.fileName?.replace('.mp4', '') || 'Video', thumbnail: alyaJson?.data?.thumbnail || null }
       throw new Error('AlyaCore v1 Falló')
     },
     async () => {
-      const alyaUrl = `https://api.alyacore.xyz/dl/ytmp4v2?url=${encodeURIComponent(youtubeUrl)}&quality=${quality}&key=${encodeURIComponent(ALYA_KEY)}`
+      const alyaUrl = alyaCoreUrl('/dl/ytmp4v2', { url: youtubeUrl, quality })
       const alyaJson = await fetchJsonWithRetry(alyaUrl, ALYA_TIMEOUT_MS, ALYA_RETRIES, ALYA_RETRY_DELAY_MS)
       const alyaDl = alyaJson?.status !== false ? (alyaJson?.data?.dl || extractAlyaDownloadUrl(alyaJson, 'video')) : null
       if (alyaDl) return { downloadUrl: alyaDl, isGoogleVideo: /googlevideo\.com/i.test(alyaDl), title: alyaJson?.data?.title || 'Video', thumbnail: alyaJson?.data?.thumbnail || null }
@@ -429,8 +429,9 @@ export async function processDownload(conn, m, videoInfo, option) {
     return true
   } catch (error) {
     await conn.sendMessage(m.chat, { react: { text: '❌', key: m.key } })
-    await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR DE DESCARGA*\n│\n│ 🎵 Hubo un problema al procesar.\n│ 🌱 Detalle: ${error.message}\n│ ✨ Inténtalo de nuevo más tarde.\n${DIVIDER_END}`, m)
-    throw error
+    const safeError = sanitizeAlyaCoreError(error)
+    await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR DE DESCARGA*\n│\n│ 🎵 Hubo un problema al procesar.\n│ 🌱 Detalle: ${safeError}\n│ ✨ Inténtalo de nuevo más tarde.\n${DIVIDER_END}`, m)
+    throw new Error(safeError)
   } finally {
     activeYouTubeDownloads.delete(lockKey)
   }
@@ -556,7 +557,7 @@ export default {
         await conn.reply(m.chat, infoText, m)
       }
     } catch (error) {
-      await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR*\n│\n│ 🎵 Hubo un error de conexión.\n│ 🌱 Detalle: ${error.message}\n${DIVIDER_END}`, m)
+      await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR*\n│\n│ 🎵 Hubo un error de conexión.\n│ 🌱 Detalle: ${sanitizeAlyaCoreError(error)}\n${DIVIDER_END}`, m)
     }
   },
 }

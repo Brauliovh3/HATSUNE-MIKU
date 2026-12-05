@@ -116,6 +116,12 @@ Empezó como un proyecto personal y terminó convirtiéndose en una pequeña com
 
 El código sigue disponible. Si quieres probarlo o crear tu propia versión, estos son los pasos que se usaban en **Termux**.
 
+### Variables de entorno
+
+Para desarrollo local, copia `.env.example` como `.env` y completa `ALYACORE_API_KEY`. `npm start` carga ese archivo automáticamente. En el servidor también puedes definir `ALYACORE_API_KEY` en el panel de variables de entorno; esa configuración tiene prioridad sobre `.env`. El archivo `.env` está excluido de Git, así que nunca subas la clave real ni la escribas en `.env.example`.
+
+La clave se envía a AlyaCore como parámetro `key` por HTTPS, tal como requiere su API. Los errores que se muestran o registran en los comandos filtran ese parámetro y el valor de la clave.
+
 <details>
 <summary><b>📦 Ver guía de instalación (legado)</b></summary>
 

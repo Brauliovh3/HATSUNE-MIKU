@@ -1,5 +1,6 @@
 import fetch from 'node-fetch'
 import { proto, generateWAMessageFromContent, generateWAMessageContent } from '@whiskeysockets/baileys'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const TIKVID_API = 'https://tikvid.io/api'
 const TIKVID_TOKEN = 'b38d39701ec772de08022ad2982ddaed2f04667463e01c52dddfeb1ad38706ac'
@@ -9,8 +10,6 @@ const _a = [1241421412414141].map(c=>String.fromCharCode(c)).join('')
 const _b = [151251515].map(c=>String.fromCharCode(c)).join('')
 const NEW_API_BASE = process.env.NEW_API_BASE || `https://${_a}`
 const NEW_API_KEY = process.env.NEW_API_KEY || _b
-const ALYA_BASE = 'https://api.alyacore.xyz'
-const ALYA_KEY = [546445469].map(c => String.fromCharCode(c)).join('')
 const DOWNLOAD_COMMANDS = new Set(['tiktok', 'tt'])
 const SEARCH_COMMANDS = new Set(['tiktoksearch', 'ttsearch', 'tts'])
 const IMAGE_COMMANDS = new Set(['tiktokimg', 'ttimg'])
@@ -285,7 +284,7 @@ async function getTikTokData(url, options = {}) {
 
   try {
     const json = await fetchJsonWithRetry(
-      `${ALYA_BASE}/dl/tiktok?url=${encodeURIComponent(url)}&key=${encodeURIComponent(ALYA_KEY)}`,
+      alyaCoreUrl('/dl/tiktok', { url }),
       undefined,
       1,
       1000
@@ -333,7 +332,7 @@ async function getTikTokData(url, options = {}) {
 
 async function getTikTokMp3(url) {
   const json = await fetchJsonWithRetry(
-    `${ALYA_BASE}/dl/tiktokmp3?url=${encodeURIComponent(url)}&key=${encodeURIComponent(ALYA_KEY)}`,
+    alyaCoreUrl('/dl/tiktokmp3', { url }),
     undefined,
     3,
     3000
@@ -1063,9 +1062,10 @@ export default {
 
       await conn.sendMessage(m.chat, { react: { text: '✅', key: m.key } })
     } catch (e) {
-      console.error('Error en tiktok:', e.message)
+      const safeError = sanitizeAlyaCoreError(e)
+      console.error('Error en tiktok:', safeError)
       await conn.sendMessage(m.chat, { react: { text: '❌', key: m.key } })
-      await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR*\n│\n│ 🎵 ${e.message}\n${DIVIDER_END}`, m)
+      await conn.reply(m.chat, `${DIVIDER_START}\n│ 💔 *ERROR*\n│\n│ 🎵 ${safeError}\n${DIVIDER_END}`, m)
     }
   },
 }

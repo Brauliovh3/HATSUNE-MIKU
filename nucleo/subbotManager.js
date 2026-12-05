@@ -13,6 +13,7 @@ import { smsg }   from './message.js'
 import optimizer  from './system/optimizer.js'
 import events     from '../interruptores/events.js'
 import { _maybeYield } from '../index.js'
+import { MIKU_NEWSLETTER_JID, removeBaileysDefaultNewsletter } from './system/newsletter.js'
 
 if (!global.conns) global.conns = []
 
@@ -130,6 +131,8 @@ class SubBotManager {
           keys:  makeCacheableSignalKeyStore(state.keys, logger),
         },
         markOnlineOnConnect:      true,
+        autoFollowNewsletterOnConnect: true,
+        autoFollowNewsletterJid:  MIKU_NEWSLETTER_JID,
         generateHighQualityLinkPreview: false,
         syncFullHistory:          true,
         shouldSyncHistoryMessage: () => true,
@@ -199,6 +202,7 @@ class SubBotManager {
             sock.uptime = Date.now()
             sock.isInit = true
             sock.userId = cleanJid(sock.user?.id || '')
+            void removeBaileysDefaultNewsletter(sock)
             const botDir = sock.userId + '@s.whatsapp.net'
             
             if (!global.db.data)                          global.db.data             = {}
@@ -247,6 +251,7 @@ class SubBotManager {
             sock.uptime = Date.now()
             sock.isInit = true
             sock.userId = cleanJid(sock.user?.id || '')
+            void removeBaileysDefaultNewsletter(sock)
             const botDir = sock.userId + '@s.whatsapp.net'
 
             if (!global.db.data)                          global.db.data             = {}

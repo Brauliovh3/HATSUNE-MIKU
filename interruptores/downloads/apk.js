@@ -1,8 +1,6 @@
 import fetch from 'node-fetch'
 import { search, download } from 'aptoide-scraper'
-
-const ALYA_APK_SEARCH = 'https://api.alyacore.xyz/search/apk'
-const ALYA_KEY = [65476457457].map(c => String.fromCharCode(c)).join('')
+import { alyaCoreUrl } from '../../nucleo/system/alyacore.js'
 
 export default {
   command: ['apk', 'aptoide', 'apkdl'],
@@ -110,7 +108,7 @@ function normalizeAptoideData(apkInfo = {}) {
 
 async function searchAlyaApk(query = '') {
   try {
-    const url = `${ALYA_APK_SEARCH}?query=${encodeURIComponent(query)}&key=${encodeURIComponent(ALYA_KEY)}`
+    const url = alyaCoreUrl('/search/apk', { query })
     const res = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',

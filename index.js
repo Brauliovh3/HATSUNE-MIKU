@@ -20,6 +20,7 @@ import subBotManager from './nucleo/subbotManager.js'
 import healthCheck   from './nucleo/system/healthCheck.js'
 import { pruneGroupCache } from './nucleo/utils.js'   
 import { cleanProjectStorage, ensureDir, readableBytes, PROJECT_TMP_DIR } from './nucleo/system/storage.js'
+import { MIKU_NEWSLETTER_JID, removeBaileysDefaultNewsletter } from './nucleo/system/newsletter.js'
 
 const log = {
   info:    (msg) => console.log(chalk.bgBlue.white.bold('INFO'),    chalk.white(msg)),
@@ -191,6 +192,8 @@ async function startBot() {
       keys:  makeCacheableSignalKeyStore(state.keys, logger),
     },
     markOnlineOnConnect:        true,
+    autoFollowNewsletterOnConnect: true,
+    autoFollowNewsletterJid:    MIKU_NEWSLETTER_JID,
     generateHighQualityLinkPreview: false,
     syncFullHistory:            false,
     getMessage:                 async () => "",
@@ -269,6 +272,7 @@ async function startBot() {
     if (connection === "open") {
       reconexion = 0
       sock.isInit = true
+      void removeBaileysDefaultNewsletter(sock)
       sock.userId = String(sock.user?.id).split(':')[0].replace(/\D/g, '')
       if (!global.conns) global.conns = []
       const existingIdx = global.conns.findIndex(c => c.userId === sock.userId)

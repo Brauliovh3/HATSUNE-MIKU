@@ -1,11 +1,9 @@
 import fetch from 'node-fetch'
-
-const _0x3c4d = [75475457477474].map(c => String.fromCharCode(c)).join('');
-const API_BASE = 'https://api.alyacore.xyz/nsfw/image'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 async function getNekoNsfwImage() {
   try {
-    const response = await fetch(`${API_BASE}?cat=neko&key=${_0x3c4d}`, {
+    const response = await fetch(alyaCoreUrl('/nsfw/image', { cat: 'neko' }), {
       headers: {
         'User-Agent': 'Mozilla/5.0',
         'Accept': 'image/*,text/plain'
@@ -31,7 +29,7 @@ async function getNekoNsfwImage() {
     
     throw new Error('Formato de respuesta no válido')
   } catch (error) {
-    console.error(`[AlyaNekoNSFW] Error:`, error.message)
+    console.error(`[AlyaNekoNSFW] Error:`, sanitizeAlyaCoreError(error))
     return null
   }
 }
@@ -60,9 +58,10 @@ export default {
       await m.react('✅')
       
     } catch (error) {
-      console.error('[AlyaNekoNSFW] Error:', error)
+      const safeError = sanitizeAlyaCoreError(error)
+      console.error('[AlyaNekoNSFW] Error:', safeError)
       await m.react('❌')
-      m.reply(`❌ Error: ${error.message}`)
+      m.reply(`❌ Error: ${safeError}`)
     }
   }
 }

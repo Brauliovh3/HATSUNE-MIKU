@@ -1,11 +1,9 @@
 import fetch from 'node-fetch'
-
-const _0x3c4d = [68,69,80,79,79,76,45,107,101,121,54,48,48,49,53,48,57,49].map(c => String.fromCharCode(c)).join('');
-const API_BASE = 'https://api.alyacore.xyz/nsfw/image'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 async function getPussyImage() {
   try {
-    const response = await fetch(`${API_BASE}?cat=pussy&key=${_0x3c4d}`, {
+    const response = await fetch(alyaCoreUrl('/nsfw/image', { cat: 'pussy' }), {
       headers: {
         'User-Agent': 'Mozilla/5.0',
         'Accept': 'image/*,text/plain'
@@ -31,7 +29,7 @@ async function getPussyImage() {
     
     throw new Error('Formato de respuesta no válido')
   } catch (error) {
-    console.error(`[AlyaPussy] Error:`, error.message)
+    console.error(`[AlyaPussy] Error:`, sanitizeAlyaCoreError(error))
     return null
   }
 }
@@ -60,9 +58,10 @@ export default {
       await m.react('✅')
       
     } catch (error) {
-      console.error('[AlyaPussy] Error:', error)
+      const safeError = sanitizeAlyaCoreError(error)
+      console.error('[AlyaPussy] Error:', safeError)
       await m.react('❌')
-      m.reply(`❌ Error: ${error.message}`)
+      m.reply(`❌ Error: ${safeError}`)
     }
   }
 }

@@ -1,10 +1,8 @@
 import fetch from 'node-fetch'
-
-const _0x3c4d = [].map(c => String.fromCharCode(c)).join('');
-const API_BASE = 'https://api.alyacore.xyz/nsfw/image'
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 async function getWaifuImage() {
-  const res = await fetch(`${API_BASE}?cat=waifu&key=${_0x3c4d}`, {
+  const res = await fetch(alyaCoreUrl('/nsfw/image', { cat: 'waifu' }), {
     headers: {
       'User-Agent': 'Mozilla/5.0',
       'Accept': 'image/*,text/plain'
@@ -54,7 +52,7 @@ export default {
     } catch (e) {
       await m.react('✖️')
       await m.reply(
-        `> Error en *${usedPrefix}waifunsfw*: *${e.message}*`,
+        `> Error en *${usedPrefix}waifunsfw*: *${sanitizeAlyaCoreError(e)}*`,
         m,
         global.miku
       )

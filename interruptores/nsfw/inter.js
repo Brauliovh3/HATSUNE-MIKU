@@ -1,8 +1,7 @@
 import fetch from 'node-fetch';
 import fs from 'fs';
 import { resolveLidToRealJid } from "../../nucleo/utils.js";
-
-const _0x3c4d = [65464764577447].map(c => String.fromCharCode(c)).join('');
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const captions = {      
   anal: (from, to) => from === to ? 'se la metió en el ano.' : 'se la metió en el ano a',
@@ -74,7 +73,7 @@ export default {
     try {
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 15000)
-      const response = await fetch(`https://api.alyacore.xyz/nsfw/interaction?type=${currentCommand}&key=${_0x3c4d}`, { signal: controller.signal })
+      const response = await fetch(alyaCoreUrl('/nsfw/interaction', { type: currentCommand }), { signal: controller.signal })
       const json = await response.json()
       clearTimeout(timeout)
       const videoUrl = json?.result || json?.url || json?.data
@@ -83,7 +82,7 @@ export default {
       }
       await client.sendMessage(m.chat, { video: { url: videoUrl }, gifPlayback: true, caption, mentions: [who, m.sender] }, { quoted: m });
     } catch (e) {
-      await m.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
+      await m.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${sanitizeAlyaCoreError(e)}*]`);
     }
   }
 };

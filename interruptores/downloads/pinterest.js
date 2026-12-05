@@ -1,7 +1,6 @@
 import fetch from 'node-fetch'
 import { proto, generateWAMessageFromContent, generateWAMessageContent } from '@whiskeysockets/baileys'
-
-const _k = [54645764754574].map(c => String.fromCharCode(c)).join('')
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 const _u = (s = '') => /^https?:\/\//i.test(String(s || '').trim())
 const _s = (x = '') => String(x || '').trim()
@@ -31,7 +30,7 @@ function _n(a = []) {
 
 async function _search(q = '') {
   const a = [
-    `https://api.alyacore.xyz/search/pinterest?query=${encodeURIComponent(q)}&key=${encodeURIComponent(_k)}`,
+    alyaCoreUrl('/search/pinterest', { query: q }),
     global?.APIs?.stellar?.url
       ? `${global.APIs.stellar.url}/search/pinterest?query=${encodeURIComponent(q)}&key=${global.APIs.stellar.key}`
       : null,
@@ -139,7 +138,7 @@ export default {
       try { await conn.sendMessage(m.chat, { react: { text: '❌', key: m.key } }) } catch {}
       return conn.reply(
         m.chat,
-        `💙 *ERROR*\n\n💙 Ocurrió un error al ejecutar *${usedPrefix + command}*\n🌱 *Error:* ${e.message}`,
+        `💙 *ERROR*\n\n💙 Ocurrió un error al ejecutar *${usedPrefix + command}*\n🌱 *Error:* ${sanitizeAlyaCoreError(e)}`,
         m,
       )
     }

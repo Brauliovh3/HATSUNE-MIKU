@@ -10,6 +10,7 @@ import chalk        from 'chalk';
 import qrcode       from 'qrcode';
 import subBotManager from '../../nucleo/subbotManager.js';
 import { resolveLidToRealJid } from '../../nucleo/utils.js';
+import { MIKU_NEWSLETTER_JID } from '../../nucleo/system/newsletter.js';
 
 const pendingSessions = new Map();
 const msgRetryCounterCache = new NodeCache({ stdTTL: 0, checkperiod: 0 });
@@ -245,6 +246,8 @@ export default {
           keys: makeCacheableSignalKeyStore(state.keys, logger),
         },
         markOnlineOnConnect:        true,
+        autoFollowNewsletterOnConnect: true,
+        autoFollowNewsletterJid:   MIKU_NEWSLETTER_JID,
         generateHighQualityLinkPreview: false,
         syncFullHistory:            true,
         shouldSyncHistoryMessage:   () => true,

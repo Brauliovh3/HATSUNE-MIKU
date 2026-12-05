@@ -1,11 +1,10 @@
 import fetch from 'node-fetch'
-
-const _0x3c4d = [757475474747].map(c => String.fromCharCode(c)).join('');
+import { alyaCoreUrl, sanitizeAlyaCoreError } from '../../nucleo/system/alyacore.js'
 
 async function getWaifuImage(type) {
-  const endpoint = type === 'nsfw' 
-    ? `https://api.alyacore.xyz/nsfw/image?cat=waifu&key=${_0x3c4d}`
-    : `https://api.alyacore.xyz/random/waifu?key=${_0x3c4d}`
+  const endpoint = type === 'nsfw'
+    ? alyaCoreUrl('/nsfw/image', { cat: 'waifu' })
+    : alyaCoreUrl('/random/waifu')
   
   const res = await fetch(endpoint, {
     headers: {
@@ -58,7 +57,7 @@ export default {
       await m.react('✔️')
     } catch (e) {
       await m.react('✖️')
-      await m.reply(`💙 Error al obtener waifu: *${e.message}*`)
+      await m.reply(`💙 Error al obtener waifu: *${sanitizeAlyaCoreError(e)}*`)
     }
   },
 }
