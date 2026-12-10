@@ -20,7 +20,7 @@ export default {
         return m.reply('💙 No se encontraron resultados.', global.miku)
       }
 
-      const { name, package: id, size, downloadUrl, lastup, source, icon } = apkInfo
+      const { name, package: id, size, downloadUrl } = apkInfo
       
       const sizeBytes = parseSize(size)
       if (sizeBytes > 524288000) {
@@ -34,16 +34,7 @@ export default {
         fileName: `${name}.apk`,
         caption: `📱 *${name}*
 📦 ${id}
-📊 ${size}`,
-        contextInfo: {
-          externalAdReply: {
-            title: name,
-            body: `📦 ${id} | 📊 ${size}`,
-            mediaType: 1,
-            thumbnailUrl: icon || 'https://i.pinimg.com/736x/30/42/b8/3042b89ced13fefda4e75e3bc6dc2a57.jpg',
-            sourceUrl: downloadUrl
-          }
-        }
+📊 ${size}`
       }, { quoted: m })
       await m.react('✅')
      } catch (e) {

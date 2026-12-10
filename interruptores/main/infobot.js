@@ -93,15 +93,6 @@ await client.sendMessage(m.chat, banner.includes('.mp4') || banner.includes('.we
                 newsletterJid: canalId,
                 serverMessageId: '',
                 newsletterName: canalName
-              },
-              externalAdReply: {
-                title: botname,
-                body: `${namebot},© 🄿🄾🅆🄴🅁🄴🄳 (ㅎㅊDEPOOLㅊㅎ)`,
-                showAdAttribution: false,
-                thumbnailUrl: banner,
-                mediaType: 1,
-                previewType: 0,
-                renderLargerThumbnail: true
               }
             }
           }, { quoted: m });

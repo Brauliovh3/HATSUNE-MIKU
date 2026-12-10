@@ -1,11 +1,9 @@
 import axios from 'axios'
 import * as cheerio from 'cheerio'
-import { getBuffer } from '../../nucleo/message.js'
 
 const MIKU = {
   divider: '╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌',
   footer:  '\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n🎵 *Hatsune Miku* ✦ *Bot* 🎵',
-  thumb:   'https://iili.io/qp681b1.jpg',
 }
 
 
@@ -107,9 +105,6 @@ export default {
         )
       }
 
-      let thumbnail = null
-      try { thumbnail = await getBuffer(MIKU.thumb) } catch (_) {}
-
       const icons = ['🩵', '🌿', '🎵', '✦', '🌐']
 
       let teks  = `🎵✦ *WA GRUPOS SEARCH* ✦🎵\n${MIKU.divider}\n\n`
@@ -134,18 +129,7 @@ export default {
       await client.sendMessage(
         m.chat,
         {
-          text: teks,
-          contextInfo: {
-            externalAdReply: {
-              title:                 '🎵 WA Grupos Search',
-              body:                  `✦ ${grupos.length} grupos encontrados`,
-              mediaType:             1,
-              renderLargerThumbnail: true,
-              showAdAttribution:     false,
-              thumbnail,
-              sourceUrl:             ''
-            }
-          }
+          text: teks
         },
         { quoted: m }
       )

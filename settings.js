@@ -41,6 +41,7 @@ botAdmin: '💙 Este comando solo puede ser ejecutado si el Socket es Administra
 }
 
 global.APIs = {
+alyacore: { url: "https://api.alyacore.xyz", key: "" },
 adonix: { url: "https://api-adonix.ultraplus.click", key: "Yuki-WaBot" },
 vreden: { url: "https://api.vreden.web.id", key: null },
 nekolabs: { url: "https://api.nekolabs.web.id", key: null },

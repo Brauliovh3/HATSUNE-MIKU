@@ -31,14 +31,7 @@ export default {
         ptt: false,
         contextInfo: {
           isForwarded: true,
-          forwardingScore: 999,
-          externalAdReply: {
-            title: '💙 Miku MP3 Converter',
-            body: '✨ Conversión finalizada con éxito',
-            mediaType: 1,
-            thumbnailUrl: 'https://i.pinimg.com/736x/0c/1e/f8/0c1ef8e804983e634fbf13df1044a41f.jpg',
-            renderLargerThumbnail: false
-          }
+          forwardingScore: 999
         }
       }, { quoted: m })
 

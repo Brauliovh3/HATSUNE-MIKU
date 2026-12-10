@@ -529,13 +529,6 @@ export async function smsg(client, m, store) {
       }
     }
     
-    const botId = client?.user?.id.split(':')[0] + '@s.whatsapp.net' || ''
-    const botSettings = global.db.data.settings[botId] ||= {}
-    const botname = botSettings.botname || ''
-    const botname2 = botSettings.namebot || ''
-    const icon = botSettings.banner || ''
-    const redes = botSettings.link || 'https://bvh3-industries.vercel.app'
-    const dev = global.dev || '© POWERED (ㅎㅊDEPOOLㅊㅎ)'
     const canales = Object.entries(global.miku)
   .reduce((acc, [key, value]) => {
     if (key.startsWith('ch')) {
@@ -547,7 +540,7 @@ export async function smsg(client, m, store) {
   }, [])
   
   const canalSeleccionado = canales.length > 0 ? canales[Math.floor(Math.random() * canales.length)] : null
-    const dynamicButtons = buttons.map((btn) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: btn[0], id: btn[1] }), contextInfo: { mentionedJid: null, forwardingScore: 1, isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalSeleccionado?.id || '', serverMessageId: '0', newsletterName: canalSeleccionado?.nombre || '' }, externalAdReply: { title: botname, body: dev, mediaType: 1, renderLargerThumbnail: false, previewType: `PHOTO`, thumbnailUrl: icon, sourceUrl: redes, }}}))
+    const dynamicButtons = buttons.map((btn) => ({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: btn[0], id: btn[1] }), contextInfo: { mentionedJid: null, forwardingScore: 1, isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalSeleccionado?.id || '', serverMessageId: '0', newsletterName: canalSeleccionado?.nombre || '' }}}))
     if (copy && (typeof copy === 'string' || typeof copy === 'number')) { dynamicButtons.push({ name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: 'Copy', copy_code: copy, })}) }
     if (urls && Array.isArray(urls)) { urls.forEach((url) => { dynamicButtons.push({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: url[0], url: url[1], merchant_url: url[1] })}) })}
     const interactiveMessage = {
@@ -597,29 +590,21 @@ export async function smsg(client, m, store) {
 
   const botIds = client?.user?.id.split(':')[0] + '@s.whatsapp.net' || ''
   const botSetting = global.db.data.settings[botIds] ||= {}
-  const namebugsito = botSetting.botname || ''
-  const namebugg2 = botSetting.namebot || ''
-  const pfp = botSetting.icon || ''
   const canalI = botSetting.newsletter_id || ''
   const canalNam = botSetting.nameid || ''
-  const link = botSetting.link || ''
   client.sendContextInfo = async (jid, text = '', options, quoted) => {
-    let prep = generateWAMessageFromContent(jid, { extendedTextMessage: { text: text, contextInfo: { mentionedJid: null, forwardingScore: 1, isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalI, serverMessageId: '0', newsletterName: canalNam }, externalAdReply: { title: namebugsito, body: dev, mediaType: 1, renderLargerThumbnail: false, previewType: `PHOTO`, thumbnailUrl: pfp, sourceUrl: link }}}}, { quoted: m })
+    let prep = generateWAMessageFromContent(jid, { extendedTextMessage: { text: text, contextInfo: { mentionedJid: null, forwardingScore: 1, isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalI, serverMessageId: '0', newsletterName: canalNam }}}}, { quoted: m })
     return client.relayMessage(jid, prep.message, { messageId: prep.key.id })
   }
 
   client.sendContextInfoIndex = async (jid, text = '', options = {}, quoted = null, useQuoted = true, mentionedJid = null, config = {}) => {
     const botId = client.user?.id?.split(':')[0] + '@s.whatsapp.net'
     const settings = global.db.data.settings[botId] ||= {}
-    const banner = config.banner || settings.icon || ''
-    const botnam = config.title || settings.botname || ''
-    const namebot2 = config.body || settings.namebot || ''
     const canalId = settings.newsletter_id || ''
     const canalName = settings.nameid || ''
-    const sourceUrl = typeof config.redes === 'string' ? config.redes : typeof settings.link === 'string' ? settings.link : 'https://github.com/Brauliovh3/HATSUNE-MIKU'
     const normalizeJid = (jid) => (jid.includes('@') ? jid : jid + '@s.whatsapp.net')
     const mentions = Array.isArray(mentionedJid) ? mentionedJid.map(normalizeJid) : null
-    const content = { extendedTextMessage: { text, contextInfo: { mentionedJid: mentions, forwardingScore: '0', isForwarded: false, forwardedNewsletterMessageInfo: { newsletterJid: canalId, serverMessageId: '0', newsletterName: canalName }, externalAdReply: { title: botnam, body: dev, mediaType: 1, renderLargerThumbnail: false, previewType: 'PHOTO', thumbnailUrl: banner, sourceUrl }}}}
+    const content = { extendedTextMessage: { text, contextInfo: { mentionedJid: mentions, forwardingScore: '0', isForwarded: false, forwardedNewsletterMessageInfo: { newsletterJid: canalId, serverMessageId: '0', newsletterName: canalName }}}}
     const prep = generateWAMessageFromContent(jid, content, useQuoted ? { quoted } : {})
     return client.relayMessage(jid, prep.message, { quoted: useQuoted ? prep.key.quoted : undefined, messageId: prep.key.id })
   }

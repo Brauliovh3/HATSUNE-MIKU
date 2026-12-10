@@ -1,4 +1,3 @@
-import './nucleo/system/env.js'
 import "./settings.js"
 import main          from './main.js'
 import events        from './interruptores/events.js'

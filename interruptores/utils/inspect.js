@@ -7,8 +7,6 @@ export default {
   run: async (client, m, args, usedPrefix, command, text) => {
     if (!text) return client.reply(m.chat, `💙 Por favor, ingrese el enlace de grupo/comunidad o canal.`, m)
     const channelUrl = text?.match(/(?:https:\/\/)?(?:www\.)?(?:chat\.|wa\.)?whatsapp\.com\/(?:channel\/|joinchat\/)?([0-9A-Za-z]{22,24})/i)?.[1]
-    const settings = global.db.data.settings[client.user.id.split(':')[0] + '@s.whatsapp.net']
-    let thumb = settings.icon
     let pp 
     let inviteCode
     const MetadataGroupInfo = async (res) => {
@@ -88,16 +86,7 @@ export default {
     if (info) {
     const mentions = (res?.participants || inviteInfo?.participants || []).filter(p => p && p.id && (p.admin === "admin" || p.admin === "superadmin" || p.id === (res?.owner || inviteInfo?.owner))).map(p => p.id).filter(id => id && typeof id === 'string' && id.includes('@'))
       await client.sendMessage(m.chat, { text: info, contextInfo: {
-        mentionedJid: mentions,
-        externalAdReply: {
-          title: "💙 Inspector de Grupos",
-          body: "🌱 ¡Super Inspectador!",
-          thumbnailUrl: pp ? pp : thumb,
-          sourceUrl: args[0] ? args[0] : inviteCode ? `https://chat.whatsapp.com/${inviteCode}` : md,
-          mediaType: 1,
-          showAdAttribution: false,
-          renderLargerThumbnail: false
-        }
+        mentionedJid: mentions
       }}, { quoted: m })
     } else {
       let newsletterInfo
@@ -107,23 +96,9 @@ export default {
           newsletterInfo = await client.newsletterMetadata("invite", channelUrl).catch(() => null)
           if (!newsletterInfo) return client.reply(m.chat, "💙 No se encontró información del canal. Verifique que el enlace sea correcto.", m)
           let caption = "*Inspector de enlaces de Canales*\n\n" + processObject(newsletterInfo, "", newsletterInfo?.preview)
-          if (newsletterInfo?.preview) {
-            pp = getUrlFromDirectPath(newsletterInfo.preview)
-          } else {
-            pp = thumb
-          }
           if (channelUrl && newsletterInfo) {
             await client.sendMessage(m.chat, { text: caption, contextInfo: {
-              mentionedJid: Array.isArray(client.parseMention(caption)) ? client.parseMention(caption) : [],
-              externalAdReply: {
-                title: "💙 Inspector de Canales",
-                body: "🌱 ¡Super Inspectador!",
-                thumbnailUrl: pp,
-                sourceUrl: args[0],
-                mediaType: 1,
-                showAdAttribution: false,
-                renderLargerThumbnail: false
-              }
+              mentionedJid: Array.isArray(client.parseMention(caption)) ? client.parseMention(caption) : []
             }}, { quoted: m })
           }
           newsletterInfo.id ? client.sendMessage(m.chat, { text: newsletterInfo.id }, { quoted: null }) : ''

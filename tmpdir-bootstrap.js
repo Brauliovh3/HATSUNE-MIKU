@@ -1,7 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import './nucleo/system/env.js'
-
 const tmpDir = path.join(process.cwd(), 'tmp')
 fs.mkdirSync(tmpDir, { recursive: true })
 

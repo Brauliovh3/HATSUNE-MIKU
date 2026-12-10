@@ -199,15 +199,6 @@ const menuRun = async (client, m, args, usedPrefix, command) => {
                 newsletterJid: canalId,
                 serverMessageId: '',
                 newsletterName: canalName
-              },
-              externalAdReply: {
-                title: botname,
-                body: `${namebot}, © 🄿🄾🅆🄴🅁🄴🄳 (ㅎㅊDEPOOLㅊㅎ) `,
-                showAdAttribution: false,
-                thumbnailUrl: categoryBanner,
-                mediaType: 1,
-                previewType: 0,
-                renderLargerThumbnail: true
               }
             }
           }, { quoted: m });

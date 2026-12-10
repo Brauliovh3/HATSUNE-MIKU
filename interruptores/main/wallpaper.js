@@ -25,16 +25,7 @@ export default {
         document: Buffer.from(buffer),
         mimetype: 'application/vnd.android.package-archive',
         fileName: 'BVH3_Wallpaper_Oficial.apk',
-        caption: `🎨 *BVH3 INDUSTRIES*\n📱 Wallpaper Oficial\n© By ${global.owner?.[0] || 'DEPOOL'}`,
-        contextInfo: {
-          externalAdReply: {
-            title: '🎨 BVH3 INDUSTRIES',
-            body: 'Wallpaper Oficial Edition',
-            mediaType: 1,
-            thumbnailUrl: 'https://i.pinimg.com/736x/30/42/b8/3042b89ced13fefda4e75e3bc6dc2a57.jpg',
-            sourceUrl: wallpaperUrl
-          }
-        }
+        caption: `🎨 *BVH3 INDUSTRIES*\n📱 Wallpaper Oficial\n© By ${global.owner?.[0] || 'DEPOOL'}`
       }, { quoted: m });
       
       await m.react('✅');
